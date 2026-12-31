@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Engine | Seeded world, state, rules, order validation, resolution, events and observed views | UI, network, filesystem, wall clock |
 | Policies | Bots, advisor priorities and scenario strategies | Direct access to hidden world state |
-| Browser | React with Vite, PixiJS map, orders, accessible summaries and a Web Worker | Independent game calculations |
+| Browser | React with Vite, Canvas 2D for the first board, orders, accessible summaries and a Web Worker. Revisit PixiJS at map expansion | Independent game calculations |
 | Local storage | Versioned IndexedDB saves and file import or export, cached PWA shell | Required sign in or cloud access |
 | Experiments | Node.js runner for fixtures, paired seeds, metrics and regression replay | Hosted inference and paid simulation jobs |
 | Online adapter, later | Identity, membership, authoritative state, deadlines and retries | A second implementation of the rules |
