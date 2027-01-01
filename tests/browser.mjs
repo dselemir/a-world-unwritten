@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { orders, opening, resolve, observe } from '../engine/index.ts'
+import { generate, orders, opening, resolve, observe } from '../engine/index.ts'
 import { pathToFileURL } from 'node:url'
 import { resolve as filePath } from 'node:path'
 
@@ -72,6 +72,61 @@ async function journey(p, url) {
   await btn('Found town').waitFor()
   await snapshot(opening())
   console.log('F01–F03 • worker, UI and replay agree with Node at', p.viewportSize())
+  await btn('Compare sites').click()
+  await p.locator('.routes button').filter({ hasText: 'B4' }).click()
+  await btn('Move to B4').click()
+  const move = (w, x, y) =>
+    resolve(w, [
+      { actor: 'home', action: 'move', turn: w.turn, x, y },
+      { actor: 'rival', action: 'hold', turn: w.turn },
+    ])
+  let onRoad = move(opening(), 1, 3)
+  await btn('Grassland D4').waitFor()
+  await snapshot(onRoad)
+  await btn('Woodland B5').click()
+  await p.getByText('2 / 2 moves').waitFor()
+  await btn('Return to expedition').click()
+  await btn('Grassland D4').click()
+  await btn('Move to D4').click()
+  onRoad = move(onRoad, 3, 3)
+  await p.locator('.sighting').filter({ hasText: 'In sight' }).waitFor()
+  await snapshot(onRoad)
+  await btn('Grassland B4').click()
+  await btn('Move to B4').click()
+  onRoad = move(onRoad, 1, 3)
+  await p.getByText(/Last seen on turn 3/).waitFor()
+  await snapshot(onRoad)
+  await btn('Compare sites').click()
+  await p.locator('summary').click()
+  await p.getByText('E5 · Grassland · Turn 3').waitFor()
+  await btn('Back to game').click()
+  await btn('New world').click()
+  await p.getByLabel('World seed').fill('vale-1')
+  await btn('Generate world').click()
+  await btn('Grassland H10').waitFor()
+  const generated = generate('vale-1')
+  await snapshot(generated)
+  await btn('Grassland H10').click()
+  await btn('Move to H10').click()
+  await p.locator('.turn').filter({ hasText: 'Turn 2' }).waitFor()
+  const moved = move(generated, 7, 9)
+  await snapshot(moved)
+  await btn('Found town').click()
+  await btn('Confirm founding').click()
+  await btn('End turn').click()
+  await btn('Verify replay').click()
+  await btn('Replay verified').waitFor()
+  const founded = resolve(
+    moved,
+    orders('Alderford').map((o) => ({ ...o, turn: 2 })),
+  )
+  await snapshot(
+    resolve(
+      founded,
+      orders().map((o) => ({ ...o, turn: 3 })),
+    ),
+  )
+  console.log('W01–W02 • movement, contact, memory and seeded replay verified at', p.viewportSize())
 }
 try {
   server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
@@ -97,6 +152,25 @@ try {
   })
   assert.deepEqual(result, { rejections: [true, true, true], first, second })
   console.log('F03 • full browser states, reversed plans, duplicate and stale orders verified')
+  const contest = await p.evaluate(async () => {
+    const { opening, resolve } = await import('/engine/index.ts')
+    const w = opening()
+    Object.assign(w.rival, { x: 1, y: 3 })
+    return resolve(w, [
+      { actor: 'rival', turn: 1, action: 'found', name: 'Tarn' },
+      { actor: 'home', turn: 1, action: 'found', name: 'Haven' },
+    ])
+  })
+  const claims = opening()
+  Object.assign(claims.rival, { x: 1, y: 3 })
+  assert.deepEqual(
+    contest,
+    resolve(claims, [
+      { actor: 'home', turn: 1, action: 'found', name: 'Haven' },
+      { actor: 'rival', turn: 1, action: 'found', name: 'Tarn' },
+    ]),
+  )
+  console.log('W03 • contested founding agrees with Node under reversed submissions')
   const path = pathToFileURL(filePath('dist/A-World-Unwritten.html')).href
   for (const [width, height] of [
     [1280, 720],

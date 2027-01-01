@@ -828,3 +828,58 @@ input {
     padding: 15px 17px;
   }
 }
+.world {
+  color: var(--gold);
+  font-size: 16px;
+  margin: 8px auto 0;
+  min-height: 36px;
+}
+.sighting {
+  padding: 6px;
+  text-align: center;
+  background: #552e2177;
+  font-size: 16px;
+  color: #ffdbb9;
+  border: 1px solid #bc8262;
+  margin-bottom: 12px;
+}
+.routes > * {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 55px 42px;
+  gap: 4px;
+  min-height: 43px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  font-size: 16px;
+}
+.routes > div {
+  color: var(--gold);
+}
+.routes span:first-child {
+  text-align: left;
+}
+.routes button:hover {
+  background: #f8dfa211;
+}
+details summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+.place {
+  max-width: 42%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+dialog .row strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 410px) {
+  .routes > * {
+    font-size: 14px;
+    grid-template-columns: minmax(0, 1fr) 30px 43px 34px;
+  }
+}

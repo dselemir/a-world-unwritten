@@ -8,6 +8,8 @@ export const terrain = {
   plain: 'Grassland',
   woods: 'Woodland',
   ridge: 'High ridge',
+  water: 'Coastal waters',
+  peak: 'Mountain peak',
 }
 export function Board({
   view,
@@ -25,17 +27,24 @@ export function Board({
   const [hover, setHover] = useState<string>()
   const [size, setSize] = useState(0)
   const [art, setArt] = useState<HTMLCanvasElement>()
-  const worldKey = JSON.stringify(view.tiles)
+  const worldKey = JSON.stringify({ tiles: view.tiles, origin: { x: view.home.x, y: view.home.y } })
+  const label = view.generated ? view.seed : 'Alder Vale'
+  const activeHover = view.tiles.find((t) => cell(t) === hover)
   useEffect(() => {
-    setArt(landscape(JSON.parse(worldKey)))
+    const { tiles, origin } = JSON.parse(worldKey)
+    setArt(landscape(tiles, origin))
+    setHover(undefined)
+    setZoom(1)
+  }, [worldKey])
+  useEffect(() => {
     const ro = new ResizeObserver(([e]) => {
       if (!e) return
       const { width: w, height: h } = e.contentRect
-      setSize(Math.max(w / W, h / H, Math.min(w / 1020, h / 830)))
+      setSize(Math.min(w / 945, (h - 75) / 620))
     })
     ro.observe(wrap.current!)
     return () => ro.disconnect()
-  }, [worldKey])
+  }, [])
   const scale = size * zoom
   const town = view.home.kind === 'town'
   useEffect(() => {
@@ -48,9 +57,22 @@ export function Board({
     el.width = Math.round(w * d)
     el.height = Math.round(h * d)
     c.setTransform(scale * d, 0, 0, scale * d, (w / 2 - cx * scale) * d, (h / 2 - cy * scale) * d)
+    const edge = Math.max(w / W, h / H) / scale
+    if (edge > 1) {
+      c.save()
+      c.globalAlpha = 0.5
+      c.drawImage(art, cx * (1 - edge), cy * (1 - edge), W * edge, H * edge)
+      c.restore()
+    }
     c.drawImage(art, 0, 0, W, H)
-    const outline = (t: Tile, color: string, fill: string, width: number, inset = 1) => {
-      const ns = corners(...position(t), inset)
+    const outline = (
+      t: Pick<Tile, 'x' | 'y'>,
+      color: string,
+      fill: string,
+      width: number,
+      inset = 1,
+    ) => {
+      const ns = corners(...position(t, view.home), inset)
       c.beginPath()
       for (let i = 0; i < ns.length; i += 2) c.lineTo(ns[i]!, ns[i + 1]!)
       c.closePath()
@@ -65,6 +87,24 @@ export function Board({
         outline(t, '#26322370', 'transparent', 2)
         outline(t, '#fff1bd80', 'transparent', 1)
       }
+    for (const t of view.tiles) if (t.seen < view.turn) outline(t, '#c9c09866', '#0e2838a3', 1)
+    for (const t of view.options) {
+      const [x, y] = position(t, view.home)
+      c.beginPath()
+      c.arc(x, y + 24, 5 / scale, 0, Math.PI * 2)
+      c.fillStyle = '#ffefb4'
+      c.fill()
+      c.strokeStyle = '#55432a'
+      c.lineWidth = 1.4 / scale
+      c.stroke()
+    }
+    if (view.contact && view.contact.seen === view.turn) {
+      outline(view.contact, '#ffac89', '#892e2350', 3)
+      c.save()
+      c.translate(...position(view.contact, view.home))
+      buildings(c, view.contact.kind === 'town')
+      c.restore()
+    }
     const current = view.tiles.find((t) => cell(t) === hover)
     if (current) outline(current, '#fff4c9', '#fff5cb26', 1.3)
     c.save()
@@ -81,31 +121,33 @@ export function Board({
   }, [view, scale, art, hover, grid, town, selected, size])
   const focus = () => pick(view.tiles.find((t) => cell(t) === cell(view.home))!)
   return (
-    <div ref={wrap} className="board" role="region" aria-label="Alder Vale">
+    <div ref={wrap} className="board" role="region" aria-label={label}>
       <canvas ref={canvas} aria-hidden="true" />
-      {view.tiles.map((t) => {
-        const [x, y] = position(t)
-        return (
-          <button
-            key={cell(t)}
-            className="tile"
-            aria-pressed={cell(t) === cell(selected)}
-            aria-label={terrain[t.land] + ' ' + cell(t)}
-            onMouseEnter={() => setHover(cell(t))}
-            onMouseLeave={() => setHover(undefined)}
-            onFocus={() => setHover(cell(t))}
-            onBlur={() => setHover(undefined)}
-            onClick={() => pick(t)}
-            style={{
-              left: 'calc(50% + ' + (x - cx) * scale + 'px)',
-              top: 'calc(50% + ' + (y - cy) * scale + 'px)',
-              width: 302 * scale,
-              height: 174 * scale,
-            }}
-          />
-        )
-      })}
-      <div className="marker" style={{ top: 'calc(50% - ' + (scale * 131 + 21) + 'px)' }}>
+      {view.tiles
+        .filter((t) => t.seen === view.turn)
+        .map((t) => {
+          const [x, y] = position(t, view.home)
+          return (
+            <button
+              key={cell(t)}
+              className="tile"
+              aria-pressed={cell(t) === cell(selected)}
+              aria-label={terrain[t.land] + ' ' + cell(t)}
+              onMouseEnter={() => setHover(cell(t))}
+              onMouseLeave={() => setHover(undefined)}
+              onFocus={() => setHover(cell(t))}
+              onBlur={() => setHover(undefined)}
+              onClick={() => pick(t)}
+              style={{
+                left: 'calc(50% + ' + (x - cx) * scale + 'px)',
+                top: 'calc(50% + ' + (y - cy) * scale + 'px)',
+                width: 302 * scale,
+                height: 174 * scale,
+              }}
+            />
+          )
+        })}
+      <div className="marker" style={{ top: 'calc(50% - ' + (scale * 235 + 15) + 'px)' }}>
         {town ? <Landmark /> : <TentTree />}
         {view.home.name}
       </div>
@@ -160,7 +202,7 @@ export function Board({
         </button>
       </div>
       <span className="place">
-        {hover ? terrain[view.tiles.find((t) => cell(t) === hover)!.land] + ' · ' + hover : 'Alder Vale'}
+        {activeHover ? terrain[activeHover.land] + ' · ' + hover : label}
       </span>
     </div>
   )

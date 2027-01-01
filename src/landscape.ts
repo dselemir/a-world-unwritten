@@ -8,7 +8,12 @@ export const W = 1320,
   dy = 87,
   cx = W / 2,
   cy = H / 2
-export const position = (t: Tile) => [cx + (t.x - t.y) * dx, cy + (t.x + t.y - 2) * dy] as const
+type Point = Pick<Tile, 'x' | 'y'>
+export const position = (t: Point, origin: Point) => {
+  const x = t.x - origin.x,
+    y = t.y - origin.y
+  return [cx + (x - y) * dx, cy + (x + y) * dy] as const
+}
 type C = CanvasRenderingContext2D
 type Pt = [number, number]
 function randomStream(seed: number) {
@@ -216,7 +221,7 @@ function paintField(c: C, r: () => number, x: number, y: number) {
   }
   c.restore()
 }
-function ground(c: C, tiles: Tile[]) {
+function ground(c: C, tiles: Tile[], origin: Point) {
   const r = randomStream(702)
   c.fillStyle = '#859a51'
   c.fillRect(0, 0, W, H)
@@ -278,8 +283,18 @@ function ground(c: C, tiles: Tile[]) {
     c.stroke(trail)
   }
   for (const t of [...tiles].sort((a, b) => a.x + a.y - b.x - b.y)) {
-    const [x, y] = position(t)
-    if (t.land === 'ridge') {
+    const [x, y] = position(t, origin)
+    if (Math.abs(x - cx) > cx + 151 || Math.abs(y - cy) > cy + 160) continue
+    if (t.land === 'water') {
+      poly(c, '#437c87', corners(x, y), '#c7c69d', 3)
+      for (let i = 0; i < 60; i++) {
+        const v = r() * 145 - 72,
+          u = (r() - 0.5) * (242 - 2.85 * Math.abs(v))
+        line(c, [x + u - 7, y + v, x + u + 9, y + v - 1], i % 3 ? '#8fc5c5' : '#c1dbd3', 1.3)
+      }
+    } else if (t.land === 'peak') {
+      peak(c, r, x, y + 38, 181)
+    } else if (t.land === 'ridge') {
       peak(c, r, x - 72, y, 100)
       peak(c, r, x + 36, y + 8, 140)
       peak(c, r, x - 22, y + 24, 89)
@@ -288,7 +303,7 @@ function ground(c: C, tiles: Tile[]) {
       region(x, y + 16, 111, 53, 89, 27, 49, 0.15)
     } else if (t.land === 'fertile') {
       glow(c, x, y, 149, 87, '#fadd6999')
-      if (t.x !== 1 || t.y !== 1) paintField(c, r, x - 5, y + 8)
+      if (t.x !== origin.x || t.y !== origin.y) paintField(c, r, x - 5, y + 8)
     } else {
       region(x + (t.y === 3 ? -68 : 50), y + 10, 47, 24, 6, 21, 28, 0.8)
       for (let n = 0; n < 27; n++) {
@@ -382,13 +397,13 @@ export function buildings(c: C, town: boolean) {
   poly(c, '#a83929', [4, -101, 28, -97, 50, -101, 42, -87, 52, -76, 29, -72, 4, -76], '#ffd17b', 2)
   poly(c, '#ffd57f', [21, -95, 25, -88, 31, -85, 25, -83, 21, -77, 18, -83, 12, -86, 18, -88])
 }
-export function landscape(tiles: Tile[]) {
+export function landscape(tiles: Tile[], origin: Point) {
   const art = document.createElement('canvas')
   art.width = W * 1.5
   art.height = H * 1.5
   const c = art.getContext('2d')!
   c.scale(1.5, 1.5)
   c.lineJoin = 'round'
-  ground(c, tiles)
+  ground(c, tiles, origin)
   return art
 }

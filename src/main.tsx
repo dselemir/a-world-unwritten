@@ -25,6 +25,9 @@ import {
   HelpCircle,
   Tent,
   Clock3,
+  Waves,
+  Globe2,
+  Footprints,
 } from 'lucide-react'
 import GameWorker from './game.worker.ts?worker&inline'
 import { rules, type Tile, type View } from '../engine/index.ts'
@@ -84,7 +87,7 @@ function Bar({ v, open }: { v: View; open: (m: ModalName) => void }) {
       </div>
       <div className="turn">
         <Sun />
-        Turn {Math.min(v.turn, 2)}
+        Turn {v.complete ? v.turn - 1 : v.turn}
       </div>
       <nav>
         <button onClick={() => open('journal')} title="Chronicle" aria-label="Chronicle">
@@ -100,7 +103,15 @@ function Bar({ v, open }: { v: View; open: (m: ModalName) => void }) {
     </header>
   )
 }
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+function Modal({
+  title,
+  close,
+  children,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
   const d = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = d.current!
@@ -125,7 +136,7 @@ function Modal({ title, close, children }: { title: string; close: () => void; c
         <button className="close" aria-label="Close" onClick={close}>
           <X />
         </button>
-        <div className="kicker">Alder Vale</div>
+        <div className="kicker">A World Unwritten</div>
         <h2>{title}</h2>
         {children}
       </article>
@@ -142,32 +153,78 @@ function Row({ icon, label, value }: { icon: ReactNode; label: string; value: Re
   )
 }
 function Record({ r }: { r: View['reports'][number] }) {
+  const labels = {
+    travel: 'Travel',
+    claim: 'Contested site',
+    contact: 'First contact',
+    founded: 'Settlement',
+    harvest: 'Harvest',
+  }
   return (
     <div className="record">
       <div className="kicker">
-        Turn {r.turn} · {r.kind === 'founded' ? 'Settlement' : 'Harvest'}
+        Turn {r.turn} · {labels[r.kind]}
       </div>
-      {r.kind === 'founded' ? (
+      {r.kind === 'travel' ? (
         <p>
-          {r.name} was founded. The expedition used {r.ration} food for travel. Production begins next
-          turn.
+          {r.blocked ? (
+            'Passage blocked.'
+          ) : (
+            <>
+              Travelled via {r.route.path.map(cell).join(' → ')} using {r.route.cost} of{' '}
+              {rules.movement} movement points.
+            </>
+          )}{' '}
+          {r.ration ? 'One food used.' : 'Missed ration. Returning to clear ground.'}
+        </p>
+      ) : r.kind === 'claim' ? (
+        <p>
+          A rival won the competing claim. Your expedition kept its people and cargo after paying{' '}
+          {r.ration} food.
+        </p>
+      ) : r.kind === 'contact' ? (
+        <p>First sight of the Tarn people at {cell(r.at)}.</p>
+      ) : r.kind === 'founded' ? (
+        <p>
+          {r.name} was founded. The expedition used {r.ration} food. Production begins next turn.
         </p>
       ) : (
         <p>
-          {r.jobs.farmers} farmers harvested {r.harvest} food. Residents ate {r.meals}. A woodcutter
-          gathered {r.timber} timber. Study added {r.study} cultivation point and feeding everyone from
-          the harvest added {r.practice} more.
+          Farming produced {r.harvest} food. Residents ate {r.meals}. Woodcutting added {r.timber}{' '}
+          timber. Study added {r.study} cultivation point and practice added {r.practice}.
         </p>
       )}
     </div>
   )
 }
 
-const terrainIcons = { woods: TreePine, plain: Leaf, ridge: Mountain, fertile: Wheat }
+function Estimate({ site }: { site: View['sites'][number]['estimate'] }) {
+  if (!site) return null
+  return (
+    <>
+      <h3>{site.partial ? 'Known plots only' : 'First harvest'}</h3>
+      <Row
+        icon={<Wheat />}
+        label={site.partial ? 'Food so far' : 'Food before meals'}
+        value={'+' + site.harvest}
+      />
+      <Row icon={<Logs />} label="Timber" value={'+' + site.timber} />
+    </>
+  )
+}
+const terrainIcons = {
+  woods: TreePine,
+  plain: Leaf,
+  ridge: Mountain,
+  fertile: Wheat,
+  water: Waves,
+  peak: Mountain,
+}
 const titles = {
   found: 'Found a town',
   help: 'How to play',
-  restart: 'Restart the opening?',
+  restart: 'Choose a world',
+  compare: 'Compare sites',
   journal: 'Chronicle',
   ledger: 'National accounts',
 }
@@ -178,6 +235,7 @@ function App() {
   const [modal, open] = useState<ModalName | null>(null)
   const [v, setView] = useState<View>()
   const [tile, setTile] = useState<Tile>()
+  const [seed, setSeed] = useState('vale-1')
   const [name, setName] = useState('Alderford')
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -209,11 +267,15 @@ function App() {
   const here = cell(selected) === cell(v.home)
   const TerrainIcon = terrainIcons[selected.land]
   const last = v.reports.at(-1)
-  const restart = () => {
+  const route = v.options.find((t) => cell(t) === cell(selected))
+  const estimate = v.sites.find((t) => cell(t) === cell(selected))?.estimate ?? null
+  const rival = v.contact?.seen === v.turn && cell(v.contact) === cell(selected)
+  const start = (worldSeed?: string) => {
     setName('Alderford')
     open(null)
-    send({ kind: 'start' })
+    send({ kind: 'start', seed: worldSeed })
   }
+  const restart = () => start(v.generated ? v.seed : undefined)
   const close = () => open(null)
   return (
     <>
@@ -231,79 +293,132 @@ function App() {
                     ? 'Opening complete'
                     : 'Your settlement'}
             </div>
-            <div className="emblem">{!here ? <TerrainIcon /> : v.preview ? <Tent /> : <Landmark />}</div>
+            <div className="emblem">
+              {!here ? <TerrainIcon /> : v.preview ? <Tent /> : <Landmark />}
+            </div>
             <h1>{!here ? terrain[selected.land] : v.preview ? 'First settlement' : v.home.name}</h1>
             <div className="location">
               <MapPin />
-              {here ? terrain[selected.land] : 'Alder Vale'} <i /> {cell(selected)}
+              {here ? terrain[selected.land] : v.generated ? v.seed : 'Alder Vale'} <i />{' '}
+              {cell(selected)}
             </div>
             <div className="rule" />
+            {v.contact && (
+              <div className="sighting">
+                Tarn {v.contact.kind} · {cell(v.contact)} ·{' '}
+                {v.contact.seen === v.turn ? 'In sight' : 'Last seen on turn ' + v.contact.seen}
+              </div>
+            )}
             {!here ? (
               <>
                 <p>
-                  {
-                    {
-                      woods: 'Woodcutters can gather timber here.',
-                      ridge: 'The rocks are too steep to farm.',
-                      plain: 'Grassland supports farming.',
-                      fertile: 'Rich soil gives each farmer a better harvest.',
-                    }[selected.land]
-                  }
+                  {rival
+                    ? 'The Tarn occupy this plot. You can settle nearby or continue exploring.'
+                    : {
+                        woods:
+                          'Woodland takes a full turn to cross. A neighbouring town can gather timber here.',
+                        ridge:
+                          'Crossing the ridge costs a full turn. The ground is too steep to settle.',
+                        plain: 'Grassland supports two food per farmer.',
+                        fertile: 'Fertile ground yields three food per farmer.',
+                        water: 'Water blocks the expedition.',
+                        peak: 'The summit is impassable.',
+                      }[selected.land]}
                 </p>
-                <Row
-                  label="Within town reach"
-                  icon={<MapPin />}
-                  value={
-                    Math.abs(selected.x - v.home.x) + Math.abs(selected.y - v.home.y) <= 1 ? 'Yes' : 'No'
-                  }
-                />
-                {selected.land !== 'ridge' && (
+                {!rival && v.preview && <Estimate site={estimate} />}
+                {estimate?.partial && !rival && v.preview && (
+                  <p>Unseen neighbours may improve this estimate.</p>
+                )}
+                {route && (
                   <Row
-                    label="Yield per worker"
-                    icon={<TerrainIcon />}
-                    value={
-                      rules.yield[selected.land] + (selected.land === 'woods' ? ' timber' : ' food')
-                    }
+                    icon={<Footprints />}
+                    label={route.path.map(cell).join(' → ')}
+                    value={route.cost + ' / ' + rules.movement + ' moves'}
                   />
                 )}
                 <div className="actions">
-                  <button className="primary" onClick={() => setTile(undefined)}>
+                  {route && (
+                    <>
+                      <button
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => send({ kind: 'order', turn: v.turn, move: route })}
+                      >
+                        Move to {cell(selected)} <ArrowRight />
+                      </button>
+                      <small>
+                        {v.preview?.cost ? 'Costs 1 food' : 'Missed ration'} · Ends turn {v.turn}
+                      </small>
+                    </>
+                  )}
+                  {!route && !rival && v.preview && rules.travel[selected.land] > 0 && (
+                    <p>
+                      {v.home.stores.food
+                        ? 'Out of reach this turn.'
+                        : 'No rations. Settle or take a marked recovery step.'}
+                    </p>
+                  )}
+                  <button
+                    className={route ? 'quiet' : 'primary'}
+                    onClick={() => setTile(undefined)}
+                  >
                     Return to {v.preview ? 'expedition' : 'town'}
-                    <ArrowRight />
                   </button>
                 </div>
               </>
             ) : v.preview ? (
               <>
                 <p>
-                  Settle beside the fertile fields of Alder Vale. The nearby woodland will supply your
-                  town with timber.
+                  {v.restriction ??
+                    (v.preview.cost
+                      ? 'Settle here or select a gold dot to travel. Each turn on the road costs one food.'
+                      : 'Out of food. Settle here without a ration.')}
                 </p>
-                <h3>Founding preview</h3>
-                <Row label="Residents" icon={<Users />} value={v.preview.people} />
-                <Row
-                  label="Food after travel"
-                  icon={<Wheat />}
-                  value={
-                    <>
-                      {v.home.stores.food} <ArrowRight /> {v.preview.food}
-                    </>
-                  }
-                />
-                <Row label="Timber" icon={<Logs />} value={v.preview.timber} />
+                {v.restriction && (
+                  <p>
+                    {v.preview.cost
+                      ? 'Select a gold dot to continue.'
+                      : 'No food left. Follow a gold dot towards a settlement site.'}
+                  </p>
+                )}
+                <Estimate site={estimate} />
+                {estimate && (
+                  <Row label="Food after founding" icon={<Wheat />} value={v.preview.food} />
+                )}
+                {estimate && estimate.harvest < v.home.stores.people && (
+                  <p>
+                    Local fields cannot feed everyone. Stores will cover up to {v.preview.food}{' '}
+                    extra meals.
+                  </p>
+                )}
                 <div className="actions">
-                  <button className="primary" disabled={busy} onClick={() => open('found')}>
-                    <Flag />
-                    Found town
+                  {!v.restriction && (
+                    <>
+                      <button className="primary" disabled={busy} onClick={() => open('found')}>
+                        <Flag />
+                        Found town
+                      </button>
+                      <small>
+                        Costs {v.preview.cost} food · Ends turn {v.turn}
+                      </small>
+                    </>
+                  )}
+                  <button
+                    className={v.restriction ? 'primary' : 'quiet'}
+                    onClick={() => open('compare')}
+                  >
+                    <Footprints />
+                    Compare sites
                   </button>
-                  <small>Costs {v.preview.cost} food · Ends turn 1</small>
                 </div>
               </>
             ) : last?.kind === 'founded' ? (
               <>
-                <p>Your expedition has settled in {v.home.name}. The first harvest is due this turn.</p>
-                <h3>Turn 1 report</h3>
-                <Row label="Travel ration" icon={<Wheat />} value="−1 food" />
+                <p>
+                  Your expedition has settled in {v.home.name}. The first harvest is due this turn.
+                </p>
+                <h3>Turn {last.turn} report</h3>
+                <Row label="Travel ration" icon={<Wheat />} value={`−${last.ration} food`} />
                 <Row label="Growth priority" icon={<Sprout />} value="Active" />
                 <Row label="Research" icon={<BookOpen />} value="Cultivation" />
                 <div className="actions">
@@ -320,10 +435,12 @@ function App() {
             ) : last?.kind === 'harvest' ? (
               <>
                 <p>
-                  Your first harvest fed all {last.meals} residents. The town now holds{' '}
-                  {v.home.stores.food} food and {v.home.stores.timber} timber.
+                  {last.meals === v.home.stores.people
+                    ? 'Everyone ate.'
+                    : v.home.stores.people - last.meals + ' meals went unmet.'}{' '}
+                  The town now holds {v.home.stores.food} food and {v.home.stores.timber} timber.
                 </p>
-                <h3>Turn 2 report</h3>
+                <h3>Turn {last.turn} report</h3>
                 <Row
                   icon={<Wheat />}
                   label="Harvest less meals"
@@ -360,6 +477,10 @@ function App() {
                 </div>
               </>
             ) : null}
+            <button className="world" onClick={() => open('restart')}>
+              <Globe2 />
+              New world
+            </button>
             {error && <p role="alert">{error}</p>}
           </div>
           <button className="journal" onClick={() => open('journal')}>
@@ -390,8 +511,9 @@ function App() {
                 onChange={(e) => setName(e.target.value)}
               />
               <p>
-                Founding uses {v.preview.cost} food. Your {v.preview.people} residents will start with{' '}
-                {v.preview.food} food and {v.preview.timber} timber. Production starts on turn 2.
+                Founding uses {v.preview.cost} food. Your {v.preview.people} residents will start
+                with {v.preview.food} food and {v.preview.timber} timber. Production starts on turn{' '}
+                {v.turn + 1}.
               </p>
               <button className="primary" disabled={busy || !name.trim()}>
                 <Flag />
@@ -401,9 +523,9 @@ function App() {
           )}
           {modal === 'journal' &&
             (!v.reports.length ? (
-              <p>Your expedition has reached Alder Vale. Found a town to begin the chronicle.</p>
+              <p>Your expedition is ready. Move or found a town to begin the chronicle.</p>
             ) : (
-              v.reports.map((r) => <Record r={r} key={r.turn} />)
+              v.reports.map((r) => <Record r={r} key={r.turn + r.kind} />)
             ))}
           {modal === 'ledger' && (
             <>
@@ -413,31 +535,118 @@ function App() {
               <Row label="Exchange" value={v.research.exchange} icon={<Pickaxe />} />
               <Row label="Cultivation" value={v.research.cultivation} icon={<Sprout />} />
               <p>
-                The commercial outlook gives one starting insight in exchange. Your expedition carries
-                food and timber separately from either coin balance.
+                The commercial outlook gives one starting insight in exchange. Your expedition
+                carries food and timber separately from either coin balance.
               </p>
+            </>
+          )}
+          {modal === 'compare' && (
+            <>
+              <p>
+                First harvest from known plots. Four residents need four food. A + beside a figure
+                means more land remains to be seen.
+              </p>
+              <div className="routes">
+                <div>
+                  <span>Plot</span>
+                  <span>Food</span>
+                  <span>Timber</span>
+                  <span>Move</span>
+                </div>
+                {[v.home, ...v.options].map((place) => {
+                  const t = v.tiles.find((t) => cell(t) === cell(place))!
+                  const site = v.sites.find((s) => cell(s) === cell(place))?.estimate
+                  return (
+                    <button
+                      key={cell(t)}
+                      onClick={() => {
+                        setTile(t)
+                        close()
+                      }}
+                    >
+                      <span>
+                        {cell(t)} · {terrain[t.land]}
+                      </span>
+                      <span>{site ? site.harvest + (site.partial ? '+' : '') : '–'}</span>
+                      <span>{site ? site.timber + (site.partial ? '+' : '') : '–'}</span>
+                      <span>{'cost' in place ? place.cost : 'Here'}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p>Choose a plot to inspect it. A dash means you cannot settle there.</p>
+              {v.tiles.some((t) => t.seen < v.turn) && (
+                <details>
+                  <summary>Earlier sightings</summary>
+                  {v.tiles
+                    .filter((t) => t.seen < v.turn)
+                    .map((t) => (
+                      <p key={cell(t)}>
+                        {cell(t)} · {terrain[t.land]} · Turn {t.seen}
+                      </p>
+                    ))}
+                </details>
+              )}
             </>
           )}
           {modal === 'restart' && (
             <>
-              <p>This clears the current town and chronicle and returns to the first turn.</p>
-              <button className="primary" onClick={restart}>
-                Restart
+              <p>
+                Starting over clears this expedition and its chronicle. Current world ·{' '}
+                {v.generated ? v.seed : 'Alder Vale'}
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  start(seed.trim())
+                }}
+              >
+                <label htmlFor="seed">World seed</label>
+                <input
+                  id="seed"
+                  value={seed}
+                  maxLength={24}
+                  required
+                  pattern="[a-zA-Z0-9_\-]+"
+                  onChange={(e) => setSeed(e.target.value)}
+                />
+                <p>
+                  Reuse a seed to return to the same landscape, or enter a new one. Use letters,
+                  numbers, underscores or hyphens.
+                </p>
+                <button className="primary" disabled={busy || !seed.trim()}>
+                  Generate world
+                </button>
+              </form>
+              <button className="quiet" onClick={() => start()}>
+                Start in Alder Vale
               </button>
+              {v.generated && (
+                <button className="quiet" onClick={restart}>
+                  Restart this seed
+                </button>
+              )}
             </>
           )}
           {modal === 'help' && (
             <>
               <p>
-                This two-turn opening lets you found a town and see its first harvest. Select a visible
-                plot to inspect it. Use the crosshair to return home.
+                Find a site that feeds four residents and gives you access to timber. Compare sites
+                to see the first harvest from known plots.
               </p>
               <p>
-                Choose Found town, name the settlement and confirm. End turn 2 to let the residents work.
-                Open the chronicle for a breakdown or verify the outcome by replaying your orders.
+                Gold dots mark reachable plots. Travel two clear steps or one rough step for one
+                food. Darkened land shows earlier sightings. Look for the Tarn before settling if
+                you want to meet them.{' '}
+                {v.generated
+                  ? 'You start in the west. Try travelling towards higher column letters.'
+                  : 'Try B4, then D4.'}
               </p>
-              <Row icon={<Clock3 />} label="Scenario" value="First settlement" />
-              <p>Travel and expansion are outside this opening. Reloading starts over.</p>
+              <p>
+                Select your camp to found a town. End the next turn to see the first harvest. This
+                opening ends there. Reloading starts over.
+              </p>
+              <Row icon={<Clock3 />} label="World" value={v.generated ? v.seed : 'Alder Vale'} />
             </>
           )}
           {modal !== 'found' && (
