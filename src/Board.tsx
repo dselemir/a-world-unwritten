@@ -27,7 +27,10 @@ export function Board({
   const [hover, setHover] = useState<string>()
   const [size, setSize] = useState(0)
   const [art, setArt] = useState<HTMLCanvasElement>()
-  const worldKey = JSON.stringify({ tiles: view.tiles, origin: { x: view.home.x, y: view.home.y } })
+  const worldKey = JSON.stringify({
+    tiles: view.tiles.map(({ x, y, land }) => ({ x, y, land })),
+    origin: { x: view.home.x, y: view.home.y },
+  })
   const label = view.generated ? view.seed : 'Alder Vale'
   const activeHover = view.tiles.find((t) => cell(t) === hover)
   useEffect(() => {

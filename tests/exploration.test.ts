@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { newTown } from '../engine/settlement.ts'
 import assert from 'node:assert/strict'
 import {
   opening,
@@ -38,7 +39,7 @@ test('W01 • D4 reveals the E5 expedition, leaving dates the sighting and hides
   const d = resolve(c, walk(c, 1, 3))
   const v = observe(d)
   assert.deepEqual(v.contact, observe(c).contact)
-  d.rival.kind = 'town'
+  d.rival = { ...d.rival, kind: 'town', town: newTown() }
   d.rival.stores.timber = 500
   d.tiles.find((t) => t.x === 4 && t.y === 4)!.land = 'woods'
   assert.deepEqual(observe(d), v)

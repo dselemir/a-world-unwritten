@@ -72,6 +72,8 @@ One resident supplies one job and requires one food per turn. Each idle job is e
 | Builder | 1 work towards the active project | Required materials and funds reserved |
 | Trader | 1 additional unit of outbound carrying capacity | Active route |
 
+**Implemented in S1.2a** — The reserve defaults to one turn of meals for the population after growth. For example, four residents need nine food after eating to grow safely. Four go towards growth and five remain. A player can permit growth without retaining a reserve. The choice persists until changed and applies when ending the turn. Previewing a policy does not commit it. The reserve never prevents people eating. Housing starts at six.
+
 After meals, two consecutive fully fed turns and at least four unreserved food allow spending four food for one new resident, up to the housing cap of six. Suppress growth when the reserve target would be breached. Reset the fed counter after growth or any shortage. Two consecutive shortage turns cost one resident down to a minimum of one, then reset the shortage counter. Any fully fed turn clears that counter. Log unmet meals separately. Recruitment and settlement transfer people between categories. Births, deaths and reported casualties are the only changes to the total population.
 
 **Physical audit** — Closing stock equals opening stock plus production, arrivals and transfers in, less meals, workshop inputs, dispatches, project inputs, transfers out and recorded losses. Reserved goods remain locked within stock until actually consumed. Keep goods in transit in the world total.

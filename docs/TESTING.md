@@ -1,6 +1,6 @@
 # Acceptance and playtesting
 
-F01–F03 and W01–W03 passed in Node and Chromium. See [milestone evidence](PLAN.md). The other cases remain planned against the [candidate rules](MECHANICS.md). An automated fixture has a reproducible expected outcome. A playtest records evidence and uncertainty. Neither substitutes for the other.
+F01–F03, W01–W03 and E01 passed in Node and Chromium. See [milestone evidence](PLAN.md). The other cases remain planned against the [candidate rules](MECHANICS.md). An automated fixture has a reproducible expected outcome. A playtest records evidence and uncertainty. Neither substitutes for the other.
 
 ## First fixture
 
@@ -41,6 +41,10 @@ Use a fixed 5 × 5 land grid with coordinates 0 through 4. Place the human at (1
 | O01 | Cache once, close, restart offline and continue play | No login or network required. Browser remains responsive. Bots can complete a match |
 | O02 | Export, import and continue a saved turn. Try a corrupt file and an unknown version | Valid restore agrees with uninterrupted play. Invalid imports explain the problem and preserve the last good game |
 | O03 | Interrupt an autosave and simulate storage exhaustion | Recover the prior checkpoint. Warn and offer export without erasing a valid save |
+
+### E01 reproduction
+
+Found at B2 and advance to turn 7. Confirm six residents, six food and full housing after turn 6. Repeat with abundant food to check that the housing limit holds. For a shortage, travel B2 → B4 → D4 and found on turn 3. Switch the reserve off before ending turn 5. Check the fifth resident begins eating on turn 6, two missed meals cost one resident in total and turn 9 reports recovery. Reverse the plans on replay. An unseen rival’s reserve policy must leave the domestic forecast unchanged.
 
 ### Invariants after every turn
 

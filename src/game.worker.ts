@@ -6,12 +6,13 @@ import {
   replay,
   type View,
   type Plan,
+  type Reserve,
 } from '../engine/index.ts'
 import type { Point } from '../engine/terrain.ts'
 export type Command =
   | { kind: 'start'; seed?: string }
   | { kind: 'replay' }
-  | { kind: 'order'; turn: number; name?: string; move?: Point }
+  | { kind: 'order'; turn: number; name?: string; move?: Point; reserve?: Reserve }
 export type Reply = { view: View; error?: string; verified?: boolean }
 let start = opening()
 let state = start
@@ -33,7 +34,7 @@ self.onmessage = ({ data }: MessageEvent<Command>) => {
         move
           ? { actor: 'home', turn, action: 'move', x: move.x, y: move.y }
           : name === undefined
-            ? { actor: 'home', turn, action: 'hold' }
+            ? { actor: 'home', turn, action: 'hold', reserve: data.reserve }
             : { actor: 'home', turn, action: 'found', name },
         { actor: 'rival', turn, action: 'hold' },
       ]

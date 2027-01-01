@@ -5,7 +5,6 @@ import {
   draw,
   key,
   point,
-  production,
   rules,
   same,
   type Point,
@@ -13,37 +12,36 @@ import {
   type Tile,
 } from './terrain.ts'
 import { forecast, routes, siteReason, survey, type Memory, type Route } from './travel.ts'
-export { rules, type Tile }
+import {
+  newTown,
+  settlementTurn,
+  type Town,
+  type Harvest,
+  type Stores,
+  type Reserve,
+} from './settlement.ts'
+export { rules, type Tile, type Reserve }
 export type Actor = 'home' | 'rival'
 export type Outlook = 'commercial' | 'scholarly' | 'agricultural' | 'engineering'
 const actors = ['home', 'rival'] as const
-type Stores = { people: number; food: number; timber: number }
 type Site = {
   nation: string
   x: number
   y: number
-  kind: 'town' | 'expedition'
   name: string
   stores: Stores
-}
+} & ({ kind: 'expedition' } | { kind: 'town'; town: Town })
 export type Plan = { actor: Actor; turn: number } & (
-  { action: 'move'; x: number; y: number } | { action: 'found'; name: string } | { action: 'hold' }
+  | { action: 'move'; x: number; y: number }
+  | { action: 'found'; name: string }
+  | { action: 'hold'; reserve?: Reserve }
 )
 type Report =
   | { turn: number; kind: 'travel'; route: Route; ration: number; blocked: boolean }
   | { turn: number; kind: 'claim'; ration: number }
   | { turn: number; kind: 'contact'; at: Point }
   | { turn: number; kind: 'founded'; name: string; ration: number }
-  | {
-      turn: number
-      kind: 'harvest'
-      jobs: { farmers: number; woodcutters: number; researchers: number }
-      harvest: number
-      meals: number
-      timber: number
-      study: number
-      practice: number
-    }
+  | Harvest
 export type World = {
   seed: string
   width: number
@@ -62,7 +60,6 @@ export type World = {
   accounts: { treasury: number; domestic: number }
   research: { cultivation: number; exchange: number }
   policy: { focus: 'growth'; goal: 'cultivation'; levy: 0 }
-  fedTurns: number
   reports: Report[]
 }
 export function opening(): World {
@@ -123,7 +120,6 @@ function initialise(
       exchange: Number(outlooks[0] === 'commercial'),
     },
     policy: { focus: 'growth', goal: 'cultivation', levy: 0 },
-    fedTurns: 0,
     reports: [],
   }
 }
@@ -168,7 +164,13 @@ export function observe(w: World) {
     reports: w.reports,
     research: w.research,
     preview: preview(w),
-    complete: w.fedTurns > 0,
+    forecasts:
+      home.kind === 'town'
+        ? {
+            0: settlementTurn(memory.tiles, home, turn, 0).report,
+            1: settlementTurn(memory.tiles, home, turn, 1).report,
+          }
+        : null,
     ...memory,
     seed: w.seed,
     generated: w.generated,
@@ -195,7 +197,6 @@ export function orders(name?: string): Plan[] {
 
 function validate(w: World, plans: readonly Plan[]) {
   if (w.version !== rules.id || w.schema !== rules.schema) throw Error('Incompatible rules.')
-  if (w.fedTurns) throw Error('The opening is complete.')
   if (plans.some((p) => p.turn !== w.turn)) throw Error('Stale turn.')
   if (plans.length !== actors.length || actors.some((a) => !plans.some((p) => p.actor === a)))
     throw Error('One plan per nation is required.')
@@ -203,6 +204,12 @@ function validate(w: World, plans: readonly Plan[]) {
   for (const plan of plans) {
     const a = plan.actor,
       site = w[a]
+    if (
+      'reserve' in plan &&
+      plan.reserve !== undefined &&
+      (plan.action !== 'hold' || site.kind !== 'town' || (plan.reserve !== 0 && plan.reserve !== 1))
+    )
+      throw Error('Choose a town reserve of zero or one turn.')
     if (plan.action === 'hold') continue
     if (site.kind === 'town') throw Error('Town already founded.')
     const m = knowledge(w, a)
@@ -227,27 +234,6 @@ function validate(w: World, plans: readonly Plan[]) {
   }
   return moves
 }
-function harvest(w: World): Report {
-  const { stores } = w.home
-  const { jobs, harvest, timber } = production(w.tiles, w.home, stores.people)
-  const meals = Math.min(stores.people * rules.meal, stores.food + harvest)
-  const practice = Number(harvest >= stores.people * rules.meal)
-  stores.food += harvest - meals
-  stores.timber += timber
-  w.fedTurns++
-  w.research[w.policy.goal] += jobs.researchers + practice
-  return {
-    kind: 'harvest',
-    turn: w.turn,
-    jobs,
-    harvest,
-    meals,
-    timber,
-    study: jobs.researchers,
-    practice,
-  }
-}
-
 function lottery(w: World, event: string, locations: Point[]) {
   const label = JSON.stringify([w.seed, w.turn, event, locations.map(key).sort((a, b) => a - b)])
   const candidates = [...actors].sort((a, b) => (w[a].nation < w[b].nation ? -1 : 1))
@@ -269,7 +255,20 @@ export function resolve(world: World, plans: readonly Plan[]): World {
     const plan = plans.find((p) => p.actor === actor)!
     const site = w[actor]
     if (plan.action === 'hold') {
-      if (actor === 'home' && site.kind === 'town') w.reports.push(harvest(w))
+      if (site.kind === 'town') {
+        const { stores, town, report } = settlementTurn(
+          w.tiles,
+          site,
+          turn,
+          plan.reserve ?? site.town.reserve,
+        )
+        site.stores = stores
+        site.town = town
+        if (actor === 'home') {
+          w.research[w.policy.goal] += report.study + report.practice
+          w.reports.push(report)
+        }
+      }
       continue
     }
     const ration = Math.min(site.stores.food, rules.ration)
@@ -279,9 +278,9 @@ export function resolve(world: World, plans: readonly Plan[]): World {
         if (actor === 'home') w.reports.push({ turn, kind: 'claim', ration })
         continue
       }
-      site.kind = 'town'
-      site.name = plan.name.trim()
-      if (actor === 'home') w.reports.push({ turn, kind: 'founded', name: site.name, ration })
+      const name = plan.name.trim()
+      w[actor] = { ...site, kind: 'town', town: newTown(), name }
+      if (actor === 'home') w.reports.push({ turn, kind: 'founded', name, ration })
     } else {
       const route = moves[actor]!
       const blocked = !!passage && passage !== actor

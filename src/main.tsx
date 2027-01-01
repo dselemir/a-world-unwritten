@@ -30,7 +30,7 @@ import {
   Footprints,
 } from 'lucide-react'
 import GameWorker from './game.worker.ts?worker&inline'
-import { rules, type Tile, type View } from '../engine/index.ts'
+import { rules, type Tile, type View, type Reserve } from '../engine/index.ts'
 import type { Reply, Command } from './game.worker.ts'
 import { Board, cell, terrain } from './Board.tsx'
 import '@fontsource/cinzel/latin-600.css'
@@ -87,7 +87,7 @@ function Bar({ v, open }: { v: View; open: (m: ModalName) => void }) {
       </div>
       <div className="turn">
         <Sun />
-        Turn {v.complete ? v.turn - 1 : v.turn}
+        Turn {v.turn}
       </div>
       <nav>
         <button onClick={() => open('journal')} title="Chronicle" aria-label="Chronicle">
@@ -152,6 +152,152 @@ function Row({ icon, label, value }: { icon: ReactNode; label: string; value: Re
     </div>
   )
 }
+type FoodReport = NonNullable<View['forecasts']>[0]
+const mealCount = (n: number) => n + (n === 1 ? ' meal' : ' meals')
+function outcome(r: FoodReport) {
+  if (r.change === 1) return 'One new resident joined the town.'
+  if (r.change === -1) return 'Two shortages in a row cost one resident.'
+  if (r.unmet) return mealCount(r.unmet) + ' missed.'
+  if (r.recovered) return 'Food supply recovered. Everyone ate.'
+  return 'Everyone ate.'
+}
+
+function forecastText(r: FoodReport) {
+  if (r.reason === 'loss') return 'A second shortage will cost one resident.'
+  if (r.reason === 'shortage')
+    return (
+      mealCount(r.unmet) +
+      ' will go unmet.' +
+      (r.willLoseNextShortage ? ' Another shortage will cost one resident.' : '')
+    )
+  if (r.recovered) return 'This harvest will feed everyone again.'
+  if (r.reason !== 'growth' && r.harvest < r.nextDemand)
+    return 'The harvest falls short. Stored food will cover this turn.'
+  switch (r.reason) {
+    case 'housing':
+      return 'Housing is full. Food stays in storage.'
+    case 'reserve':
+      return 'Growth would use the protected reserve.'
+    case 'food':
+      return 'Growth needs ' + rules.growthCost + ' food left after meals.'
+    case 'waiting':
+      return 'Feed everyone for two turns in a row to grow.'
+    case 'growth':
+      return r.harvest < r.nextDemand
+        ? 'Growth would raise demand to ' +
+            r.nextDemand +
+            ' meals. Farms produce only ' +
+            r.harvest +
+            '.'
+        : 'One new resident will join for ' + r.growthCost + ' food.'
+  }
+}
+
+function SettlementPanel({
+  v,
+  busy,
+  verified,
+  send,
+  draft,
+  setDraft,
+}: {
+  draft: Reserve | undefined
+  setDraft: (reserve: Reserve) => void
+  v: View
+  busy: boolean
+  verified: boolean
+  send: (command: Command) => void
+}) {
+  if (v.home.kind !== 'town' || !v.forecasts) return null
+  const { town, stores } = v.home
+  const reserve = draft ?? town.reserve
+  const next = v.forecasts[reserve]
+  const last = v.reports.findLast((r) => r.kind === 'harvest')
+  const risk = next.unmet > 0 || next.harvest < next.nextDemand
+  return (
+    <section className="settlement" aria-label="Town management">
+      <p className="result">
+        {last ? (
+          <>
+            <b>Turn {last.turn}</b> · {outcome(last)}
+          </>
+        ) : (
+          'Town founded. The first harvest is due this turn.'
+        )}
+      </p>
+      <Row icon={<Users />} label="Housing" value={stores.people + ' / ' + town.housing} />
+      <Row
+        icon={<Wheat />}
+        label="Harvest / meals needed"
+        value={next.harvest + ' / ' + next.mealsNeeded}
+      />
+      <Row icon={<Logs />} label="Timber this turn" value={'+' + next.timber} />
+      <fieldset disabled={busy} className="reserves">
+        <legend>Food reserve for growth</legend>
+        <div>
+          {([1, 0] as const).map((n) => (
+            <button key={n} aria-pressed={reserve === n} onClick={() => setDraft(n)}>
+              {n ? 'Protect one turn' : 'Allow spending'}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div className={'outlook' + (risk ? ' risk' : '')}>
+        <div className="projection">
+          <span>
+            Food{' '}
+            <strong>
+              {next.openingFood} → {next.closingFood}
+            </strong>
+          </span>
+          <span>
+            People{' '}
+            <strong>
+              {next.openingPeople} → {next.closingPeople}
+            </strong>
+          </span>
+        </div>
+        <p>{forecastText(next)}</p>
+      </div>
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={() =>
+          send({
+            kind: 'order',
+            turn: v.turn,
+            reserve: reserve === town.reserve ? undefined : reserve,
+          })
+        }
+      >
+        End turn <FastForward />
+      </button>
+      {reserve !== town.reserve && (
+        <small>New reserve applies this turn and stays in effect.</small>
+      )}
+      {last && (
+        <button
+          className="quiet"
+          disabled={busy || verified}
+          onClick={() => send({ kind: 'replay' })}
+        >
+          {verified ? (
+            <>
+              <Check />
+              Replay verified
+            </>
+          ) : (
+            <>
+              Verify replay
+              <ChevronRight />
+            </>
+          )}
+        </button>
+      )}
+    </section>
+  )
+}
+
 function Record({ r }: { r: View['reports'][number] }) {
   const labels = {
     travel: 'Travel',
@@ -189,10 +335,24 @@ function Record({ r }: { r: View['reports'][number] }) {
           {r.name} was founded. The expedition used {r.ration} food. Production begins next turn.
         </p>
       ) : (
-        <p>
-          Farming produced {r.harvest} food. Residents ate {r.meals}. Woodcutting added {r.timber}{' '}
-          timber. Study added {r.study} cultivation point and practice added {r.practice}.
-        </p>
+        <>
+          <p>
+            <strong>{outcome(r)}</strong>{' '}
+            {r.change === -1 && <>{mealCount(r.unmet)} missed this turn. </>}
+            {r.reason === 'reserve' && 'Growth held to protect one turn of food. '}
+            {r.reason === 'housing' && 'Housing is full. '}
+            {r.willLoseNextShortage && 'Another shortage will cost one resident. '}
+          </p>
+          <p>
+            Food {r.openingFood} + {r.harvest} harvested − {r.meals} eaten
+            {r.growthCost ? ' − ' + r.growthCost + ' for growth' : ''} = {r.closingFood}. Residents{' '}
+            {r.openingPeople} → {r.closingPeople}.
+          </p>
+          <p>
+            Reserve {r.reserve ? 'on' : 'off'} · Timber +{r.timber} · Study +{r.study} · Practice +
+            {r.practice}
+          </p>
+        </>
       )}
     </div>
   )
@@ -232,6 +392,7 @@ type ModalName = keyof typeof titles
 
 function App() {
   const worker = useRef<Worker | null>(null)
+  const [draft, setDraft] = useState<Reserve>()
   const [modal, open] = useState<ModalName | null>(null)
   const [v, setView] = useState<View>()
   const [tile, setTile] = useState<Tile>()
@@ -250,6 +411,7 @@ function App() {
     worker.current = w
     w.onmessage = ({ data }: MessageEvent<Reply>) => {
       setBusy(false)
+      if (!data.error && !data.verified) setDraft(undefined)
       setView(data.view)
       setError(data.error ?? '')
       setVerified(Boolean(data.verified))
@@ -266,7 +428,6 @@ function App() {
   const selected = tile ?? v.tiles.find((t) => cell(v.home) === cell(t))!
   const here = cell(selected) === cell(v.home)
   const TerrainIcon = terrainIcons[selected.land]
-  const last = v.reports.at(-1)
   const route = v.options.find((t) => cell(t) === cell(selected))
   const estimate = v.sites.find((t) => cell(t) === cell(selected))?.estimate ?? null
   const rival = v.contact?.seen === v.turn && cell(v.contact) === cell(selected)
@@ -283,15 +444,9 @@ function App() {
       <main>
         <Board view={v} selected={selected} pick={setTile} />
         <aside aria-live="polite">
-          <div className="panel">
+          <div className={here && v.forecasts ? 'panel settled' : 'panel'}>
             <div className="kicker ornament">
-              {!here
-                ? 'Terrain'
-                : v.preview
-                  ? 'Your expedition'
-                  : v.complete
-                    ? 'Opening complete'
-                    : 'Your settlement'}
+              {!here ? 'Terrain' : v.preview ? 'Your expedition' : 'Your settlement'}
             </div>
             <div className="emblem">
               {!here ? <TerrainIcon /> : v.preview ? <Tent /> : <Landmark />}
@@ -412,71 +567,16 @@ function App() {
                   </button>
                 </div>
               </>
-            ) : last?.kind === 'founded' ? (
-              <>
-                <p>
-                  Your expedition has settled in {v.home.name}. The first harvest is due this turn.
-                </p>
-                <h3>Turn {last.turn} report</h3>
-                <Row label="Travel ration" icon={<Wheat />} value={`−${last.ration} food`} />
-                <Row label="Growth priority" icon={<Sprout />} value="Active" />
-                <Row label="Research" icon={<BookOpen />} value="Cultivation" />
-                <div className="actions">
-                  <button
-                    className="primary"
-                    disabled={busy}
-                    onClick={() => send({ kind: 'order', turn: v.turn })}
-                  >
-                    End turn <FastForward />
-                  </button>
-                  <small>Keep current priorities</small>
-                </div>
-              </>
-            ) : last?.kind === 'harvest' ? (
-              <>
-                <p>
-                  {last.meals === v.home.stores.people
-                    ? 'Everyone ate.'
-                    : v.home.stores.people - last.meals + ' meals went unmet.'}{' '}
-                  The town now holds {v.home.stores.food} food and {v.home.stores.timber} timber.
-                </p>
-                <h3>Turn {last.turn} report</h3>
-                <Row
-                  icon={<Wheat />}
-                  label="Harvest less meals"
-                  value={'+' + last.harvest + ' − ' + last.meals}
-                />
-                <Row icon={<Logs />} label="Timber gathered" value={'+' + last.timber} />
-                <Row
-                  icon={<Sprout />}
-                  label="Cultivation"
-                  value={v.research.cultivation + ' / ' + rules.researchGoal}
-                />
-                <div className="actions">
-                  <button className="primary" disabled={busy} onClick={restart}>
-                    <RotateCcw />
-                    Play again
-                  </button>
-                  <button
-                    className="quiet"
-                    disabled={busy || verified}
-                    onClick={() => send({ kind: 'replay' })}
-                  >
-                    {verified ? (
-                      <>
-                        <Check />
-                        Replay verified
-                      </>
-                    ) : (
-                      <>
-                        Verify replay
-                        <ChevronRight />
-                      </>
-                    )}
-                  </button>
-                </div>
-              </>
-            ) : null}
+            ) : (
+              <SettlementPanel
+                draft={draft}
+                setDraft={setDraft}
+                v={v}
+                busy={busy}
+                verified={verified}
+                send={send}
+              />
+            )}
             <button className="world" onClick={() => open('restart')}>
               <Globe2 />
               New world
@@ -525,7 +625,10 @@ function App() {
             (!v.reports.length ? (
               <p>Your expedition is ready. Move or found a town to begin the chronicle.</p>
             ) : (
-              v.reports.map((r) => <Record r={r} key={r.turn + r.kind} />)
+              v.reports
+                .slice()
+                .reverse()
+                .map((r) => <Record r={r} key={r.turn + r.kind} />)
             ))}
           {modal === 'ledger' && (
             <>
@@ -535,8 +638,8 @@ function App() {
               <Row label="Exchange" value={v.research.exchange} icon={<Pickaxe />} />
               <Row label="Cultivation" value={v.research.cultivation} icon={<Sprout />} />
               <p>
-                The commercial outlook gives one starting insight in exchange. Your expedition
-                carries food and timber separately from either coin balance.
+                The commercial outlook gives one starting insight in exchange. Food and timber are
+                separate from both coin balances.
               </p>
             </>
           )}
@@ -643,8 +746,18 @@ function App() {
                   : 'Try B4, then D4.'}
               </p>
               <p>
-                Select your camp to found a town. End the next turn to see the first harvest. This
-                opening ends there. Reloading starts over.
+                After founding, end turns to harvest. Two fully fed turns and four spare food let a
+                town grow to six. A new resident starts work and eats on the following turn.
+              </p>
+              <p>
+                Protect one turn keeps enough food for the larger population. Allow spending uses
+                that reserve for growth. Meals always come first. Two consecutive shortages cost one
+                resident. A full meal for everyone ends the shortage.
+              </p>
+              <p>
+                {!v.generated &&
+                  'For a difficult start, settle at D4 and try both reserve settings.'}{' '}
+                Replay checks all committed turns. Reloading starts over.
               </p>
               <Row icon={<Clock3 />} label="World" value={v.generated ? v.seed : 'Alder Vale'} />
             </>

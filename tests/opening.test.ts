@@ -25,7 +25,8 @@ test('F02 • quiet turn feeds four, harvests six, gathers two timber, learns tw
   assert.deepEqual(next.home.stores, { people: 4, food: 9, timber: 6 })
   assert.deepEqual(next.accounts, w.accounts)
   assert.deepEqual(next.policy, w.policy)
-  assert.equal(next.fedTurns, 1)
+  assert.equal(next.home.kind, 'town')
+  assert.equal(next.home.town.fedTurns, 1)
   assert.deepEqual(next.research, { cultivation: 2, exchange: 1 })
   assert.deepEqual(next.reports[1], {
     turn: 2,
@@ -36,6 +37,19 @@ test('F02 • quiet turn feeds four, harvests six, gathers two timber, learns tw
     timber: 2,
     study: 1,
     practice: 1,
+    mealsNeeded: 4,
+    unmet: 0,
+    reserve: 1,
+    reason: 'waiting',
+    recovered: false,
+    change: 0,
+    growthCost: 0,
+    openingFood: 7,
+    closingFood: 9,
+    openingPeople: 4,
+    closingPeople: 4,
+    nextDemand: 4,
+    willLoseNextShortage: false,
   })
   assert.equal(next.turn, 3)
 })

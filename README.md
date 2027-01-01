@@ -4,7 +4,7 @@ A turn based strategy game about how nations acquire strengths, become dependent
 
 You settle beside a river. The farms support a second town and grain exports pay for imported metal. A neighbour offers a cheaper route through its territory. Do you spend the proceeds on workshops, survey the hills for a domestic supply, or keep a reserve in case relations sour? The choice should change what you see, what you can build and what your neighbours want from you.
 
-**Playable milestone S1.1** — Explore Alder Vale or generate a 24 × 16 world. Compare settlement sites, find the Tarn and found a town. The opening ends with the first harvest. The rival stays put in the browser. Simultaneous claims are exercised in the tests.
+**Playable milestone S1.2a** — Explore Alder Vale or generate a 24 × 16 world. Compare settlement sites, find the Tarn and found a town. Keep playing after the first harvest to manage growth, food reserves and shortages. There is no victory condition yet. The rival stays put in the browser. Simultaneous claims are exercised in the tests.
 
 ## Run locally
 
@@ -17,17 +17,24 @@ npm run dev
 
 Open the address printed by Vite. Choose **Compare sites** or select a gold dot for a travel preview. In Alder Vale, move to B4 and then D4 to meet the Tarn. Move back to B4 and check the dated sighting. Travel spends one food per turn. Founding costs one food if available. Choose **Found town**, name it, confirm and **End turn** for the first harvest. Open **Chronicle** to see the calculations and **Verify replay** to check the recorded turns.
 
-Use **New world** to try a seed such as `vale-1`. You start in the west. Try higher column letters to search eastwards. A + in the site comparison means a neighbouring plot is still unknown. **Play again** resets the same scenario. Refreshing returns to Alder Vale. No game data is stored yet.
+Use **New world** to try a seed such as `vale-1`. You start in the west. Try higher column letters to search eastwards. A + in the site comparison means a neighbouring plot is still unknown. Use **New world** to restart the same seed or return to Alder Vale. Refreshing returns to Alder Vale. No game data is stored yet.
 
 To play from disk, run `npm run build` and open `dist/A-World-Unwritten.html` directly in a modern browser. The standalone file embeds the fonts, artwork, worker and licence notices. It does not require an account, server or network after download.
+
+## Try two settlement strategies
+
+- Found at B2 in Alder Vale and keep **Protect one turn**. Expect five residents after turn 3 and six after turn 6. At the housing limit all surplus stays in storage.
+- Restart in Alder Vale and travel to B4, then D4. Found on turn 3. Four residents can live on the harvest. Keep the reserve to stay at four or choose **Allow spending** before ending turn 5 to add a fifth. The preview shows how many people the fields can feed. With five, expect a shortage on turn 7, a loss on turn 8 and recovery on turn 9.
+
+Select either policy to preview the result at no cost. **End turn** commits the choice for this and future turns. The reserve limits spending on growth only. People always eat first. The chronicle lists recent outcomes first and shows the food balance.
 
 ## Check the implementation
 
 | Command | What it does |
 | --- | --- |
-| `node scripts/trials.mjs` | Check 200 generated starts and compare two scripted travel policies |
+| `node scripts/trials.mjs` | Check 200 worlds and audit 16,000 town turns across two reserve policies and two founding strategies |
 | `npm run check` | Check the TypeScript types |
-| `npm test` | Run opening and exploration fixtures F01–F03 and W01–W03 |
+| `npm test` | Run F01–F03, W01–W03 and E01 |
 | `npm run replay -- Alderford` | Print the accepted plans, full debug state and events in Node |
 | `npm run build` | Type check and build both the site and standalone HTML |
 | `npx playwright install chromium` | Install a Chromium binary once for automated browser checks |
@@ -56,6 +63,6 @@ A first match starts with one expedition and ends with a result the player can e
 | How will we know whether it works? | [Acceptance and playtesting](docs/TESTING.md) |
 | How should a coding agent work here? | [Repository instructions](AGENTS.md) |
 
-**Next milestone** — S1.2 adds town development, project priorities, research and a second settlement. The full first release includes generated maps, opponents, diplomacy, trade, combat, research, a principal advisor and offline saves. See [the plan](docs/PLAN.md) for the steps in between.
+**Next milestone** — S1.2b adds labour priorities and taxation. Construction, research deployment and a second settlement follow. The full first release includes generated maps, opponents, diplomacy, trade, combat, research, a principal advisor and offline saves. See [the plan](docs/PLAN.md) for the steps in between.
 
 All proposed numbers are starting points for experiments. No balance, performance or enjoyment claim has yet been demonstrated.

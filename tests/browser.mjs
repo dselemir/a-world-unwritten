@@ -58,7 +58,7 @@ async function journey(p, url) {
   assert.equal(await p.locator('h1').textContent(), 'Oak & Ash')
   assert.equal(await p.locator('.food b').textContent(), '7')
   await btn('End turn').click()
-  await btn('Play again').waitFor()
+  await btn('Verify replay').waitFor()
   await snapshot(second)
   assert.equal(await p.locator('.food b').textContent(), '9')
   assert.equal(await p.locator('.timber b').textContent(), '6')
@@ -68,7 +68,26 @@ async function journey(p, url) {
   await btn('Verify replay').click()
   await btn('Replay verified').waitFor()
   await snapshot(second)
-  await btn('Play again').click()
+  const advance = async (w, reserve) => {
+    const next = resolve(w, [
+      { actor: 'home', action: 'hold', turn: w.turn, reserve },
+      { actor: 'rival', action: 'hold', turn: w.turn },
+    ])
+    await btn('End turn').click()
+    await p
+      .locator('.turn')
+      .filter({ hasText: new RegExp('Turn ' + next.turn + '$') })
+      .waitFor()
+    await snapshot(next)
+    return next
+  }
+  let growing = await advance(second)
+  assert.equal(growing.home.stores.people, 5)
+  for (let i = 0; i < 3; i++) growing = await advance(growing)
+  assert.equal(growing.home.stores.people, 6)
+  await p.getByText(/Housing is full/).waitFor()
+  await btn('New world').click()
+  await btn('Start in Alder Vale').click()
   await btn('Found town').waitFor()
   await snapshot(opening())
   console.log('F01–F03 • worker, UI and replay agree with Node at', p.viewportSize())
@@ -91,6 +110,7 @@ async function journey(p, url) {
   onRoad = move(onRoad, 3, 3)
   await p.locator('.sighting').filter({ hasText: 'In sight' }).waitFor()
   await snapshot(onRoad)
+  const crossing = onRoad
   await btn('Grassland B4').click()
   await btn('Move to B4').click()
   onRoad = move(onRoad, 1, 3)
@@ -100,6 +120,58 @@ async function journey(p, url) {
   await p.locator('summary').click()
   await p.getByText('E5 · Grassland · Turn 3').waitFor()
   await btn('Back to game').click()
+  await btn('New world').click()
+  await btn('Start in Alder Vale').click()
+  for (const dest of ['B4', 'D4']) {
+    await btn('Grassland ' + dest).click()
+    await btn('Move to ' + dest).click()
+  }
+  await p.locator('.sighting').filter({ hasText: 'In sight' }).waitFor()
+  await snapshot(crossing)
+  await btn('Found town').click()
+  await btn('Confirm founding').click()
+  await btn('End turn').waitFor()
+  const startTown = resolve(
+    crossing,
+    orders('Alderford').map((o) => ({ ...o, turn: 3 })),
+  )
+  let exposed = await advance(startTown)
+  await p.getByText('Growth would use the protected reserve.').waitFor()
+  await btn('Allow spending').click()
+  await p.getByText(/Growth would raise demand/).waitFor()
+  await snapshot(exposed)
+  await btn('Grassland B4').click()
+  await btn('Return to town').click()
+  assert.equal(await btn('Allow spending').getAttribute('aria-pressed'), 'true')
+  await btn('Protect one turn').click()
+  await p.getByText('Growth would use the protected reserve.').waitFor()
+  await btn('Allow spending').click()
+  exposed = await advance(exposed, 0)
+  assert.equal(await btn('Allow spending').getAttribute('aria-pressed'), 'true')
+  assert.equal(await p.locator('.people b').textContent(), '5')
+  exposed = await advance(exposed)
+  await p.getByText(/will go unmet/).waitFor()
+  exposed = await advance(exposed)
+  await p.getByText(/second shortage will cost/).waitFor()
+  exposed = await advance(exposed)
+  await p.getByText(/cost one resident/).waitFor()
+  assert.equal(await p.locator('.people b').textContent(), '4')
+  exposed = await advance(exposed)
+  await p.getByText(/Food supply recovered/).waitFor()
+  await btn('Chronicle').click()
+  assert.match(await p.locator('dialog .record').first().innerText(), /Food supply recovered/)
+  assert.equal(
+    await p.locator('dialog .record').filter({ hasText: 'cost one resident.' }).count(),
+    2,
+  )
+  await btn('Back to game').click()
+  await btn('Verify replay').click()
+  await btn('Replay verified').waitFor()
+  await snapshot(exposed)
+  console.log(
+    'E01 • housing, reserve preview, shortages, loss, recovery and replay at',
+    p.viewportSize(),
+  )
   await btn('New world').click()
   await p.getByLabel('World seed').fill('vale-1')
   await btn('Generate world').click()

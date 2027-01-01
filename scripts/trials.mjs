@@ -1,6 +1,19 @@
 import { generate, observe, resolve } from '../engine/index.ts'
 import assert from 'node:assert/strict'
 // Check connectivity and local food separately from the generator.
+const totals = () =>
+  [0, 1].map((reserve) => ({
+    reserve,
+    turns: 0,
+    births: 0,
+    losses: 0,
+    recoveries: 0,
+    missed: 0,
+    residentTurns: 0,
+  }))
+const settled = totals(),
+  travelled = totals()
+let exhausted = 0
 let contacts = 0,
   largest = 0,
   worst,
@@ -37,6 +50,7 @@ for (let i = 0; i < 200; i++) {
       { actor: 'rival', turn: w.turn, action: 'hold' },
     ])
   }
+  const start = w
   for (let n = 0; n < 24; n++) {
     const v = observe(w)
     if (v.options.length === 0) {
@@ -49,12 +63,43 @@ for (let i = 0; i < 200; i++) {
     assert.equal(w.home.stores.food, Math.max(0, 7 - n))
   }
   if (observe(w).contact) contacts++
-  commit({ action: 'found', name: 'Test' })
-  commit({ action: 'hold' })
-  assert.ok(observe(w).complete)
-  assert.ok(w.home.stores.food >= 0)
+  if (!w.home.stores.food) exhausted++
+  // Vary travel independently of the reserve choice using paired starting seeds.
+  const walked = w
+  for (const [location, policies] of [
+    [walked, travelled],
+    [start, settled],
+  ]) {
+    w = location
+    commit({ action: 'found', name: 'Test' })
+    const first = w
+    for (const reserve of [1, 0]) {
+      w = first
+      const totals = policies[reserve]
+      for (let turn = 0; turn < 20; turn++) {
+        const before = w.home.stores
+        const preview = observe(w).forecasts[reserve]
+        commit(turn === 0 ? { action: 'hold', reserve } : { action: 'hold' })
+        const report = w.reports.at(-1)
+        const after = w.home.stores
+        assert.deepEqual(report, preview)
+        assert.equal(after.food, before.food + report.harvest - report.meals - report.growthCost)
+        assert.equal(report.meals + report.unmet, before.people)
+        assert.equal(after.timber, before.timber + report.timber)
+        assert.equal(after.people, before.people + report.change)
+        assert.ok(after.food >= 0 && after.people >= 1 && after.people <= 6)
+        assert.equal(w.accounts.treasury + w.accounts.domestic, 24)
+        totals.turns++
+        totals.residentTurns += before.people
+        totals.births += Number(report.change > 0)
+        totals.losses += Number(report.change < 0)
+        totals.recoveries += Number(report.recovered)
+        totals.missed += report.unmet
+      }
+    }
+  }
 }
-console.log({ largest, worst, contacts, recoveries })
+console.log({ largest, worst, contacts, recoveries, exhausted, settled, travelled })
 
 // Prefer eastward movement, using only observed routes.
 let hits = 0
