@@ -1,6 +1,6 @@
 # Acceptance and playtesting
 
-No tests in this document have been reported as passed. These are the cases to implement against the [candidate rules](MECHANICS.md). An automated fixture has a reproducible expected outcome. A playtest records evidence and uncertainty. Neither substitutes for the other.
+F01–F03 and W01–W03 passed in Node and Chromium. See [milestone evidence](PLAN.md). The other cases remain planned against the [candidate rules](MECHANICS.md). An automated fixture has a reproducible expected outcome. A playtest records evidence and uncertainty. Neither substitutes for the other.
 
 ## First fixture
 

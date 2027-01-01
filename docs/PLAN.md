@@ -1,6 +1,6 @@
 # Delivery plan and decision log
 
-**Current position** — Design documented. No implementation or gameplay tests have been completed. Start at S1.0. Dates are deliberately open. Advance when the exit evidence is recorded.
+**Current position** — S1.1 passed its automated acceptance checks. Start S1.2 next. Human evaluation of a complete match remains open. Dates are deliberately open. Advance when the exit evidence is recorded.
 
 ## Stage 1 objective
 
@@ -12,15 +12,15 @@ The [mechanics](MECHANICS.md) describe a candidate baseline. Use [architecture](
 
 | Milestone | Player outcome and engineering work | Evidence required to close | State |
 | --- | --- | --- | --- |
-| S1.0 First turn | View an expedition on a fixed 5 × 5 world, found a town, inspect the report, end a quiet turn | F01–F03 pass in a browser and headless runner. Same state on replay | Next |
-| S1.1 Exploration | Move, reveal tiles, compare sites, find another nation. Add seeded terrain and starting position checks | W01–W03 pass. Save a rejected seed with its reason | Planned |
-| S1.2 Development | Feed a town, choose a priority, survey, build a project, research and deploy a discovery. Settle a second site | E01–E05 and K01 pass. Demonstrate a shortage and a visible recovery | Planned |
+| S1.0 First turn | View an expedition on a fixed 5 × 5 world, found a town, inspect the report, end a quiet turn | F01–F03 pass in a browser and headless runner. Same state on replay | Passed |
+| S1.1 Exploration | Move, reveal tiles, compare sites, find another nation. Add seeded terrain and starting position checks | W01–W03 pass. Save a rejected seed with its reason | Passed |
+| S1.2 Development | Feed a town, choose a priority, survey, build a project, research and deploy a discovery. Settle a second site | E01–E05 and K01 pass. Demonstrate a shortage and a visible recovery | Next |
 | S1.3 Neighbours | Contact another nation, agree trade, receive supplies, handle interruption. Use simple economic and security bots | T01–T03 and B01 pass. Demonstrate two responses to lost supply | Planned |
 | S1.4 Conflict and advice | Recruit, supply, fight, make peace and transfer territory. Hire, consult and dismiss one advisor | C01–C03 and A01–A03 pass. No disclosure of hidden orders | Planned |
 | S1.5 Complete match | Play against three bots, see the end result and replay. Finish offline loading, save recovery and export | G01–G03 and O01–O03 pass. One peaceful and one military campaign completed | Planned |
 | S1.6 Baseline review | Tune defaults, investigate exploits, test with people, compare decision strategies. Retain a baseline build | P01–P04 run and results reviewed. Record unresolved weaknesses and the next experiment | Planned |
 
-### First coding assignment
+### First coding assignment (completed)
 
 1. Initialise the TypeScript workspace, shared rules package, browser client and local runner. Include reproducible setup, type checking, testing and run commands in the README.
 2. Write F01 as a failing fixture. Add only the records needed for founding, observations, validation, reservations, town creation and turn advancement. Keep the second faction inert and outside sight.
@@ -50,6 +50,30 @@ Multiplayer can proceed independently of stages 2–4 once the local baseline is
 | D05 | Proposed | Four nations, square grid, abstract turns, four goods, a 40-turn cap and provisional scoring | First complete human and automated games |
 | D06 | Proposed | Simple cash pools and contract prices before richer markets | Repeated stalls or effortless growth in the economic fixtures |
 | D07 | Proposed | Direct support order to break equal-strength defensive stalemates | C01–C03 show unavoidable breakthroughs or permanent deadlock |
+| D08 | Implemented for S1.0 | Use Canvas 2D for the small fixed board and bundle a classic worker for direct local file playback | Compare PixiJS when generated worlds and camera movement make the additional dependency worthwhile |
+| D09 | Implemented for S1.0 | The first fixture requires founding on turn 1 then keeping policy on turn 2. B2 is the display name for (1,1). Stop after the harvest | Travel added in S1.1. Multiple simultaneous player orders remain for development |
+| D10 | Implemented for S1.1 | Keep the 5 × 5 opening as default. Generate 24 × 16 worlds on demand with two nations, a western player and a stationary eastern neighbour. Require a route to contact with at least one ration remaining | Introduce active opponents at S1.3 and four seats by S1.5 |
+| D11 | Implemented for S1.1 | A destination commits one travel turn. Use a stable path through visible land, observe at turn boundaries and date records by planning turn. Mark incomplete forecasts. Stop after the first harvest, even after a long journey | Add persistent development and shortage rules in S1.2 |
+| D12 | Implemented for S1.1 | Use the existing canvas centred on the expedition. Keep a list of earlier observations. Intersecting movement paths award passage to one seeded winner, with both sides paying travel costs | Revisit camera controls with a second settlement and passage with formal battle rules |
+
+## S1.1 evidence
+
+- Build 0.2.0 follows local S1.0 commit `afc11fd`. Rules `exploration.1`, schema 2. No save import. The fixed opening retains its historical inputs and outcomes. Give replay the same starting world for a generated game.
+- Run `npm run verify` and `node scripts/trials.mjs` with the setup below. Twelve Node cases include reversed submissions and swapped seat assignments. The browser exercises the original opening and travel in both Vite and the standalone file. Full contested outcomes are compared across Vite and Node.
+- W01. Move B2 → B4 in one turn. B5 is woodland and costs a full turn. Alternatively move B4 → D4, see the Tarn at E5 on planning turn 3 and return to B4. The dated turn 3 record survives changes to unseen cargo and terrain. A recovery fixture uses the final ration entering C2, returns one step and founds without food.
+- W02. In `vale-1`, walk G10 → H10, found Alderford and end the next turn. Expected and observed closing stores are four residents, seven food and six timber. Candidate zero of `vale-0` puts the rival on unsuitable ground. Candidate seven passes. Initial `vale-2` has disconnected land. Initial `trial-568` would exhaust rations before contact. Test the rejection reasons directly.
+- W03. Claim B2 and B4 on the same turn. One founder succeeds and both retain four people, seven food and four timber. An initial implementation let seat assignment determine the winner. Sorting by permanent nation identity fixes this. Keep the swapped seat regression.
+- Smoke runs on `trial-0` through `trial-199` independently checked both starts for food, connectivity and access to woods. All 200 scripted walks settled and reached a harvest. The largest retry count was 31 for `trial-188`. The arbitrary walk met the Tarn once and the eastward policy 124 times. These are scripted behaviours. Human discovery and enjoyment remain untested. No physical phones or non-Chromium browsers tested.
+- Next action — write E01 with a full housing cap, then two consecutive shortages and recovery. Separate the end of the opening from the count of fully fed turns. Preserve F01–F03 and W01–W03.
+
+## S1.0 evidence
+
+- Build 0.1.0, rules `first-turn.1`, schema 1, authored scenario `alder-vale`. No random gameplay draws. The artwork has its own deterministic decoration stream.
+- Reproduce with `npm ci`, `npx playwright install chromium`, `npm run verify` and `npm run replay -- Alderford`. The checked run used Node 24 and an external Chromium 158 binary through CHROMIUM_PATH.
+- With no levy and a commercial outlook, found Alderford at B2. Four people, seven food and four timber remain. End the next turn without changing priorities. Four residents eat four of six harvested food. The town closes with nine food, six timber and two cultivation insights. Both coin balances remain at twelve. Expected and observed values agree.
+- Node tests cover F01 through F03. Browser tests compare complete states and reports using reversed submission order, check rejection of invalid orders and play through the worker interface. The offline file was exercised at 1280 × 720, 390 × 844 and 320 × 640 in Chromium. The development server ran at 1360 × 840.
+- A module worker failed from a local file. Bundling a classic worker fixed the issue. Retain the offline checks. Other browser engines and physical phones are untested.
+- Next change — implement W01 movement and dated observations. Keep the current authored seed unchanged before adding generated starts and contested sites.
 
 ## Milestone record template
 

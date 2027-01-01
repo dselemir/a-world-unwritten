@@ -38,6 +38,10 @@ Resolve competing claims as a batch. Use a stable, seeded lottery for indivisibl
 
 ## Land, movement and settlement
 
+**S1.1 implementation** — Each turn offers a single destination or founding order. The engine picks a legal path through known land. Woods and ridges cost two, plains one. The expedition observes the final position at the next planning turn. A route crossing a rival route uses a single seeded draw for passage. Blocked travellers stay put and pay their ration. Only observed terrain contributes to estimates. The standing rival in browser play permits a first encounter. Simultaneous claims use the two-nation engine in tests. Roads, deposits and surveys remain future work.
+
+**Generation** — The seed and retry number determine a coastal landscape with a fertile belt. Both starts must feed four immediately on connected terrain with accessible woodland. A path to sight of the rival must exist before spending the final travel ration. Record retry reasons internally. The 128-attempt cap fails explicitly. Keep rejection details outside player reports.
+
 - Prototype a 24 × 16 square grid with four adjacent directions and no wrapping. Generate connected land, river valleys, wooded hills, coasts and regions with partly concealed ore. Keep a small authored fixture for each edge case.
 - A traveller can cross two clear tiles or one rough tile per turn. Water and peaks block early movement. Roads reduce rough movement cost to one. See within two steps of a friendly town or field unit. Retain dated observations beyond sight.
 - A settler can found on clear habitable land at least three steps from another town. Pay one food per expedition per travelling or founding turn. With no ration, permit founding on a lawful site. If stranded elsewhere, allow a step towards the nearest known legal site and record a missed ration. Transfer remaining cargo and people into the new town. Encourage early founding by showing its opportunity cost.
