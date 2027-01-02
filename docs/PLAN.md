@@ -1,6 +1,6 @@
 # Delivery plan and decision log
 
-**Current position** — S1.1 passed its automated acceptance checks. Start S1.2 next. Human evaluation of a complete match remains open. Dates are deliberately open. Advance when the exit evidence is recorded.
+**Current position** — S1.2a passed local E01 checks. Continue with S1.2b after review. Hosted checks are tracked on the pull requests. Human evaluation of a complete match remains open. Dates are deliberately open. Advance when the exit evidence is recorded.
 
 ## Stage 1 objective
 
@@ -14,11 +14,21 @@ The [mechanics](MECHANICS.md) describe a candidate baseline. Use [architecture](
 | --- | --- | --- | --- |
 | S1.0 First turn | View an expedition on a fixed 5 × 5 world, found a town, inspect the report, end a quiet turn | F01–F03 pass in a browser and headless runner. Same state on replay | Passed |
 | S1.1 Exploration | Move, reveal tiles, compare sites, find another nation. Add seeded terrain and starting position checks | W01–W03 pass. Save a rejected seed with its reason | Passed |
-| S1.2 Development | Feed a town, choose a priority, survey, build a project, research and deploy a discovery. Settle a second site | E01–E05 and K01 pass. Demonstrate a shortage and a visible recovery | Next |
+| S1.2 Development | Feed a town, choose a priority, survey, build a project, research and deploy a discovery. Settle a second site | E01–E05 and K01 pass. Demonstrate a shortage and a visible recovery | In progress |
 | S1.3 Neighbours | Contact another nation, agree trade, receive supplies, handle interruption. Use simple economic and security bots | T01–T03 and B01 pass. Demonstrate two responses to lost supply | Planned |
 | S1.4 Conflict and advice | Recruit, supply, fight, make peace and transfer territory. Hire, consult and dismiss one advisor | C01–C03 and A01–A03 pass. No disclosure of hidden orders | Planned |
 | S1.5 Complete match | Play against three bots, see the end result and replay. Finish offline loading, save recovery and export | G01–G03 and O01–O03 pass. One peaceful and one military campaign completed | Planned |
 | S1.6 Baseline review | Tune defaults, investigate exploits, test with people, compare decision strategies. Retain a baseline build | P01–P04 run and results reviewed. Record unresolved weaknesses and the next experiment | Planned |
+
+### S1.2 increments
+
+| Increment | Work | Evidence | Status |
+| --- | --- | --- | --- |
+| a | Continuous town turns, food, growth and housing | E01, paired trials and offline recovery | Local checks passed |
+| b | Labour priorities, jobs, domestic balances and levy | E04, including spending and reconciliation | Next |
+| c | Projects, material reservations, mines and workshops | E02 and E03 | Planned |
+| d | Surveys, knowledge and deployment | K01 | Planned |
+| e | Expeditions, second settlement and transfers | E05, with recruitment confirmed in S1.4 | Planned |
 
 ### First coding assignment (completed)
 
@@ -55,6 +65,16 @@ Multiplayer can proceed independently of stages 2–4 once the local baseline is
 | D10 | Implemented for S1.1 | Keep the 5 × 5 opening as default. Generate 24 × 16 worlds on demand with two nations, a western player and a stationary eastern neighbour. Require a route to contact with at least one ration remaining | Introduce active opponents at S1.3 and four seats by S1.5 |
 | D11 | Implemented for S1.1 | A destination commits one travel turn. Use a stable path through visible land, observe at turn boundaries and date records by planning turn. Mark incomplete forecasts. Stop after the first harvest, even after a long journey | Add persistent development and shortage rules in S1.2 |
 | D12 | Implemented for S1.1 | Use the existing canvas centred on the expedition. Keep a list of earlier observations. Intersecting movement paths award passage to one seeded winner, with both sides paying travel costs | Revisit camera controls with a second settlement and passage with formal battle rules |
+
+## S1.2a evidence
+
+- Build 0.3.0 follows merged PR 1 at `e7a8695`. Rules `settlement.1`, schema 3. Earlier states are rejected. There is no save migration or end condition in this increment. Research still accumulates without deployment.
+- D13. Remove the first-harvest stop. Store food streaks, the housing limit and the reserve on each town. The default reserve funds one turn for the **larger** population after a birth. A zero reserve is an explicit, persistent order. Revisit the two choices when exports or additional uses for labour exist.
+- E01. B2 grows from four to five on turn 3, then reaches six on turn 6. D4 with a protected reserve stays at four. Releasing the reserve on turn 5 grows the town to five. One meal goes unmet on each of turns 7 and 8. The town loses one resident, then feeds all four on turn 9. Observed outcomes match the preview. A separate fixture checks the one-resident floor and recovery between shortages.
+- Run `npm ci`, install Chromium as in the README, then `npm run verify` and `node scripts/trials.mjs`. Node 24 with external Chromium 158. The local suite covers 17 Node tests, a production build, the Vite client and the offline file. Browser checks exercise the standing policy, cost-free previews, growth, housing, losses, recovery and replay. Physical devices, other browsers and independent human review are outstanding.
+- The 200 paired seeds `trial-0` to `trial-199` each run two founding strategies and two reserve settings for 20 harvests. All 16,000 turns check the forecast and the food, people, timber and cash balances. When settling immediately, protecting food produced 294 births and zero losses. Allowing spending produced 373 births and 79 losses, with 158 missed meals. All 79 shortages ending in a loss were followed by recovery. Both groups ended with the same total population.
+- The long walk exhausted all 200 expeditions' rations. Both policies then produced 284 births, five losses and 14 missed meals. The protected group grew more slowly. This stress case measures scripted behaviour only.
+- Next experiment for S1.2b. Measure productive jobs and idle residents on these seeds. The first four residents already fill all starting jobs in many towns, so faster growth currently has limited value. Test whether changing priorities and using surplus labour makes earlier growth worthwhile before tuning food costs.
 
 ## S1.1 evidence
 

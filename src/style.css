@@ -883,3 +883,111 @@ dialog .row strong {
     grid-template-columns: minmax(0, 1fr) 30px 43px 34px;
   }
 }
+.settled {
+  max-height: none;
+}
+.settled .rule {
+  margin: 12px 0;
+}
+.settled .emblem {
+  display: none;
+}
+.settled h1 {
+  margin-top: 10px;
+  padding-right: 0;
+}
+.settlement .result {
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 0 0 6px;
+}
+.result b,
+.projection strong {
+  color: var(--gold);
+}
+.settlement .row {
+  padding: 5px 0;
+}
+.reserves {
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+  min-width: 0;
+}
+.reserves legend {
+  font-size: 15px;
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--dim);
+}
+.reserves div {
+  display: flex;
+  border-radius: 5px;
+  border: 1px solid #d3bb7980;
+  overflow: hidden;
+}
+.reserves button {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.15;
+  min-height: 40px;
+  padding: 4px;
+}
+.reserves button:focus-visible {
+  outline-offset: -3px;
+}
+.reserves button[aria-pressed='true'] {
+  background: #e6ca91;
+  color: #172a23;
+  font-weight: 600;
+}
+.outlook {
+  padding: 10px 12px;
+  background: #112b29;
+  border-left: 3px solid #9bc7a1;
+  margin-bottom: 12px;
+}
+.projection {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 16px;
+  flex-wrap: wrap;
+}
+.outlook p {
+  font-size: 15px;
+  line-height: 1.3;
+  margin: 5px 0 0;
+}
+.outlook.risk {
+  background: #432d25;
+  border-color: #ffb384;
+}
+.outlook.risk p {
+  color: #ffdbc0;
+}
+.settlement small {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  margin-top: 5px;
+  color: var(--dim);
+}
+.settlement .quiet {
+  margin-top: 8px;
+  min-height: 30px;
+}
+.settled .world {
+  margin-top: 1px;
+}
+@media (max-width: 900px) {
+  .settled h1 {
+    margin-top: 3px;
+  }
+  .settlement .row {
+    padding: 3px 0;
+  }
+  .reserves {
+    margin: 8px 0;
+  }
+}
