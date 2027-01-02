@@ -991,3 +991,109 @@ dialog .row strong {
     margin: 8px 0;
   }
 }
+.manage,
+.orders .build,
+.focus-grid button,
+.job button {
+  border: 1px solid #d3bb7980;
+  border-radius: 5px;
+  min-height: 39px;
+  font-size: 16px;
+}
+.manage {
+  width: 100%;
+  padding: 4px 9px;
+  margin-top: 8px;
+  color: var(--gold);
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.manage span:nth-child(2) {
+  margin-left: auto;
+  font-size: 15px;
+  text-transform: capitalize;
+  color: var(--dim);
+}
+.manage svg {
+  width: 15px;
+}
+.outlook .warning {
+  color: #ffd392;
+}
+dialog:has(.orders) {
+  width: min(458px, 94vw);
+  max-height: 94dvh;
+}
+dialog:has(.orders) article {
+  padding: 24px;
+}
+dialog:has(.orders) h2 {
+  margin-bottom: 10px;
+}
+.orders {
+  font-size: 16px;
+  line-height: 1.24;
+}
+.orders p {
+  margin: 6px 0 10px;
+  color: #cbd8cd;
+}
+.focus-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.focus-grid button[aria-pressed='true'],
+.build[aria-pressed='true'] {
+  background: #33584b;
+  color: #ffe4ae;
+  border-color: var(--gold);
+}
+.orders .job {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid var(--line);
+  min-height: 31px;
+}
+.job span {
+  margin-right: auto;
+}
+.job strong {
+  color: var(--gold);
+  font-weight: 600;
+}
+.job small {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  text-align: left;
+}
+.job button {
+  width: 38px;
+  margin: 2px 0;
+  font-size: 21px;
+}
+.orders button:disabled {
+  opacity: 0.44;
+}
+.orders .build {
+  width: 100%;
+  color: var(--gold);
+  margin-top: 8px;
+}
+.orders .outlook p {
+  margin: 4px 0;
+}
+@media (max-width: 410px) {
+  dialog:has(.orders) article {
+    padding: 20px 16px;
+  }
+  .job button {
+    width: 34px;
+  }
+  .orders .job {
+    gap: 6px;
+  }
+}

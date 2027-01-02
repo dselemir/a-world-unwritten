@@ -4,7 +4,7 @@ A turn based strategy game about how nations acquire strengths, become dependent
 
 You settle beside a river. The farms support a second town and grain exports pay for imported metal. A neighbour offers a cheaper route through its territory. Do you spend the proceeds on workshops, survey the hills for a domestic supply, or keep a reserve in case relations sour? The choice should change what you see, what you can build and what your neighbours want from you.
 
-**Playable milestone S1.2a** — Explore Alder Vale or generate a 24 × 16 world. Compare settlement sites, find the Tarn and found a town. Keep playing after the first harvest to manage growth, food reserves and shortages. There is no victory condition yet. The rival stays put in the browser. Simultaneous claims are exercised in the tests.
+**Playable milestone S1.2b** — Explore Alder Vale or generate a 24 × 16 world. Compare settlement sites, find the Tarn and found a town. Manage labour, tax, markets, food reserves and growth. There is no victory condition yet. The rival stays put in the browser. Simultaneous claims are exercised in the tests.
 
 ## Run locally
 
@@ -28,13 +28,22 @@ To play from disk, run `npm run build` and open `dist/A-World-Unwritten.html` di
 
 Select either policy to preview the result at no cost. **End turn** commits the choice for this and future turns. The reserve limits spending on growth only. People always eat first. The chronicle lists recent outcomes first and shows the food balance.
 
+## Run a town
+
+Open **Town orders**. Choose an automatic priority or select **Manual** to set job counts. Compare the food, research, timber and cash forecasts. **Apply orders** stages your choices. **End turn** commits them. New residents join the workforce next turn under automatic control. Under manual control they wait for an assignment.
+
+Try **Commerce**, a two-coin levy and **Build market stall** on turn 2 at B2. The stall pays two coins to households and consumes two timber. Merchants can work from turn 3. By the end of turn 8 all 24 coins are in the treasury. Set the levy to zero and choose **Pay households 2 coins**. Merchants can return the following turn. Check the chronicle for the transfers. The transaction happens once.
+
+Alder Vale begins with no tax. Generated towns start with a levy of one. A positive standing levy can exhaust domestic funds. The small market is experimental and exchange insight has no deployable benefit yet.
+
 ## Check the implementation
 
 | Command | What it does |
 | --- | --- |
-| `node scripts/trials.mjs` | Check 200 worlds and audit 16,000 town turns across two reserve policies and two founding strategies |
+| `node scripts/trials.mjs` | Audit 16,000 settlement turns and run the 64,000 economic turns below |
+| `node scripts/economy-trials.mjs` | Compare four automatic priorities, a manual strategy, tax and reserves on 200 matched worlds |
 | `npm run check` | Check the TypeScript types |
-| `npm test` | Run F01–F03, W01–W03 and E01 |
+| `npm test` | Run F01–F03, W01–W03, E01 and E04 |
 | `npm run replay -- Alderford` | Print the accepted plans, full debug state and events in Node |
 | `npm run build` | Type check and build both the site and standalone HTML |
 | `npx playwright install chromium` | Install a Chromium binary once for automated browser checks |
@@ -63,6 +72,6 @@ A first match starts with one expedition and ends with a result the player can e
 | How will we know whether it works? | [Acceptance and playtesting](docs/TESTING.md) |
 | How should a coding agent work here? | [Repository instructions](AGENTS.md) |
 
-**Next milestone** — S1.2b adds labour priorities and taxation. Construction, research deployment and a second settlement follow. The full first release includes generated maps, opponents, diplomacy, trade, combat, research, a principal advisor and offline saves. See [the plan](docs/PLAN.md) for the steps in between.
+**Next milestone** — S1.2c introduces multi-turn construction, reservations, mines and workshops. Research deployment and a second settlement follow. The full first release includes generated maps, opponents, diplomacy, trade, combat, research, a principal advisor and offline saves. See [the plan](docs/PLAN.md) for the steps in between.
 
 All proposed numbers are starting points for experiments. No balance, performance or enjoyment claim has yet been demonstrated.

@@ -30,12 +30,14 @@ import {
   Footprints,
 } from 'lucide-react'
 import GameWorker from './game.worker.ts?worker&inline'
-import { rules, type Tile, type View, type Reserve } from '../engine/index.ts'
+import { rules, type Tile, type View, type TownOrder } from '../engine/index.ts'
 import type { Reply, Command } from './game.worker.ts'
 import { Board, cell, terrain } from './Board.tsx'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/source-sans-3/latin-400.css'
 import '@fontsource/source-sans-3/latin-600.css'
+import { previewTown } from '../engine/settlement.ts'
+import { TownOrders, warnings } from './TownOrders.tsx'
 import './style.css'
 
 function Crest() {
@@ -201,17 +203,19 @@ function SettlementPanel({
   draft,
   setDraft,
 }: {
-  draft: Reserve | undefined
-  setDraft: (reserve: Reserve) => void
+  draft: TownOrder
+  setDraft: (order: TownOrder) => void
   v: View
   busy: boolean
   verified: boolean
   send: (command: Command) => void
 }) {
+  const [editing, setEditing] = useState(false)
   if (v.home.kind !== 'town' || !v.forecasts) return null
   const { town, stores } = v.home
-  const reserve = draft ?? town.reserve
-  const next = v.forecasts[reserve]
+  const reserve = draft.reserve ?? town.reserve
+  const next = previewTown(v.tiles, v.home, v.turn, v.accounts, draft)
+  const warning = warnings(next, town.market || !!draft.buildMarket)
   const last = v.reports.findLast((r) => r.kind === 'harvest')
   const risk = next.unmet > 0 || next.harvest < next.nextDemand
   return (
@@ -231,12 +235,47 @@ function SettlementPanel({
         label="Harvest / meals needed"
         value={next.harvest + ' / ' + next.mealsNeeded}
       />
-      <Row icon={<Logs />} label="Timber this turn" value={'+' + next.timber} />
+      <Row
+        icon={<Logs />}
+        label="Timber this turn"
+        value={stores.timber + ' → ' + (stores.timber + next.timber - next.timberUsed)}
+      />
+      <button
+        className="manage"
+        disabled={busy}
+        aria-label="Town orders"
+        onClick={() => setEditing(true)}
+      >
+        <span>Town orders</span>
+        <span>
+          {typeof next.labour === 'string' ? next.labour : 'manual'} · Levy {next.levy}
+        </span>
+        <ChevronRight />
+      </button>
+      {editing && (
+        <Modal title="Town orders" close={() => setEditing(false)}>
+          <TownOrders
+            v={v}
+            draft={draft}
+            apply={(next) => {
+              setDraft(next)
+              setEditing(false)
+            }}
+          />
+          <button className="quiet" onClick={() => setEditing(false)}>
+            Cancel
+          </button>
+        </Modal>
+      )}
       <fieldset disabled={busy} className="reserves">
         <legend>Food reserve for growth</legend>
         <div>
           {([1, 0] as const).map((n) => (
-            <button key={n} aria-pressed={reserve === n} onClick={() => setDraft(n)}>
+            <button
+              key={n}
+              aria-pressed={reserve === n}
+              onClick={() => setDraft({ ...draft, reserve: n })}
+            >
               {n ? 'Protect one turn' : 'Allow spending'}
             </button>
           ))}
@@ -258,6 +297,9 @@ function SettlementPanel({
           </span>
         </div>
         <p>{forecastText(next)}</p>
+        {draft.buildMarket && <p>Market stall ordered</p>}
+        {draft.relief && <p>Household payment ordered</p>}
+        {warning && <p className="warning">{warning}</p>}
       </div>
       <button
         className="primary"
@@ -266,7 +308,7 @@ function SettlementPanel({
           send({
             kind: 'order',
             turn: v.turn,
-            reserve: reserve === town.reserve ? undefined : reserve,
+            ...draft,
           })
         }
       >
@@ -349,8 +391,23 @@ function Record({ r }: { r: View['reports'][number] }) {
             {r.openingPeople} → {r.closingPeople}.
           </p>
           <p>
-            Reserve {r.reserve ? 'on' : 'off'} · Timber +{r.timber} · Study +{r.study} · Practice +
-            {r.practice}
+            {typeof r.labour === 'string' ? r.labour : 'manual'} · Farmers {r.jobs.farmers} ·
+            Woodcutters {r.jobs.woodcutters} · Researchers {r.jobs.researchers} · Merchants{' '}
+            {r.jobs.merchants} · Builders {r.jobs.builders} · Idle {r.idle}
+          </p>
+          <p>
+            Levy {r.collected} of {r.levy} · Treasury {r.closing.treasury} · Domestic{' '}
+            {r.closing.domestic}.{' '}
+            {r.paid > 0 && !r.jobs.builders && <>Households received {r.paid} coins.</>}
+            {r.jobs.builders > 0 && (
+              <>
+                Stall built for {r.paid} coins and {r.timberUsed} timber.
+              </>
+            )}
+          </p>
+          <p>
+            Exchange +{r.exchange} · Reserve {r.reserve ? 'on' : 'off'} · Timber +{r.timber} · Study
+            +{r.study} · Practice +{r.practice}
           </p>
         </>
       )}
@@ -392,7 +449,7 @@ type ModalName = keyof typeof titles
 
 function App() {
   const worker = useRef<Worker | null>(null)
-  const [draft, setDraft] = useState<Reserve>()
+  const [draft, setDraft] = useState<TownOrder>({})
   const [modal, open] = useState<ModalName | null>(null)
   const [v, setView] = useState<View>()
   const [tile, setTile] = useState<Tile>()
@@ -411,7 +468,7 @@ function App() {
     worker.current = w
     w.onmessage = ({ data }: MessageEvent<Reply>) => {
       setBusy(false)
-      if (!data.error && !data.verified) setDraft(undefined)
+      if (!data.error && !data.verified) setDraft({})
       setView(data.view)
       setError(data.error ?? '')
       setVerified(Boolean(data.verified))
@@ -634,12 +691,16 @@ function App() {
             <>
               <Row label="Treasury" icon={<Coins />} value={v.accounts.treasury} />
               <Row label="Domestic funds" icon={<Coins />} value={v.accounts.domestic} />
-              <Row label="Levy per town" value={v.policy.levy} icon={<Landmark />} />
+              <Row
+                label="Levy per town"
+                value={v.home.kind === 'town' ? v.home.town.levy : v.policy.initialLevy}
+                icon={<Landmark />}
+              />
               <Row label="Exchange" value={v.research.exchange} icon={<Pickaxe />} />
               <Row label="Cultivation" value={v.research.cultivation} icon={<Sprout />} />
               <p>
-                The commercial outlook gives one starting insight in exchange. Food and timber are
-                separate from both coin balances.
+                The levy moves domestic coins into the treasury. Building a stall pays local
+                workers. Food and timber are separate from both coin balances.
               </p>
             </>
           )}
@@ -748,6 +809,11 @@ function App() {
               <p>
                 After founding, end turns to harvest. Two fully fed turns and four spare food let a
                 town grow to six. A new resident starts work and eats on the following turn.
+              </p>
+              <p>
+                Open Town orders to set a priority, assign workers yourself or choose a levy. A
+                market stall pays residents to build it. A merchant needs some domestic funds at the
+                start of each turn to earn exchange insight.
               </p>
               <p>
                 Protect one turn keeps enough food for the larger population. Allow spending uses

@@ -31,7 +31,16 @@ test('F02 • quiet turn feeds four, harvests six, gathers two timber, learns tw
   assert.deepEqual(next.reports[1], {
     turn: 2,
     kind: 'harvest',
-    jobs: { farmers: 2, woodcutters: 1, researchers: 1 },
+    jobs: { farmers: 2, woodcutters: 1, researchers: 1, merchants: 0, builders: 0 },
+    idle: 0,
+    unfilled: 0,
+    paid: 0,
+    collected: 0,
+    levy: 0,
+    closing: { treasury: 12, domestic: 12 },
+    exchange: 0,
+    labour: 'growth',
+    timberUsed: 0,
     harvest: 6,
     meals: 4,
     timber: 2,
@@ -83,6 +92,7 @@ test('F03 • changing hidden terrain or the unseen rival cannot change the publ
     assert.equal(v.tiles.length, 11)
     assert.ok(v.tiles.every((t) => Math.abs(t.x - 1) + Math.abs(t.y - 1) <= 2))
     assert.ok(!('rival' in v))
+    assert.ok(!('rivalAccounts' in v))
     const altered = structuredClone(w)
     altered.rival.stores.food = 35
     altered.tiles.find((t) => t.x === 4 && t.y === 4)!.land = 'woods'

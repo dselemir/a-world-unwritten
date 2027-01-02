@@ -68,9 +68,9 @@ async function journey(p, url) {
   await btn('Verify replay').click()
   await btn('Replay verified').waitFor()
   await snapshot(second)
-  const advance = async (w, reserve) => {
+  const advance = async (w, reserve, changes = {}) => {
     const next = resolve(w, [
-      { actor: 'home', action: 'hold', turn: w.turn, reserve },
+      { actor: 'home', action: 'hold', turn: w.turn, reserve, ...changes },
       { actor: 'rival', action: 'hold', turn: w.turn },
     ])
     await btn('End turn').click()
@@ -86,6 +86,60 @@ async function journey(p, url) {
   for (let i = 0; i < 3; i++) growing = await advance(growing)
   assert.equal(growing.home.stores.people, 6)
   await p.getByText(/Housing is full/).waitFor()
+  await btn('Town orders').click()
+  await btn('Manual').click()
+  await btn('Remove farmer').click()
+  await btn('2 coins').click()
+  await btn('Build market stall').click()
+  assert.ok(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth))
+  await p.keyboard.press('Escape')
+  await snapshot(growing)
+  await btn('Town orders').click()
+  assert.equal(await btn('Automatic').getAttribute('aria-pressed'), 'true')
+  await btn('Commerce').click()
+  await btn('2 coins').click()
+  await btn('Build market stall').click()
+  await btn('Apply orders').click()
+  await snapshot(growing)
+  await btn('Grassland B4').click()
+  await btn('Return to town').click()
+  await p.getByText('Market stall ordered').waitFor()
+  growing = await advance(growing, undefined, { labour: 'commerce', levy: 2, buildMarket: true })
+  await btn('Town orders').click()
+  await btn('Manual').click()
+  await btn('Remove farmer').click()
+  await btn('Apply orders').click()
+  const manual = { farmers: 1, woodcutters: 1, researchers: 1, merchants: 1 }
+  growing = await advance(growing, undefined, { labour: manual })
+  growing = await advance(growing)
+  await btn('Verify replay').click()
+  await btn('Replay verified').waitFor()
+  await snapshot(growing)
+  await btn('Town orders').click()
+  await btn('Automatic').click()
+  await btn('Research').click()
+  await btn('Apply orders').click()
+  growing = await advance(growing, undefined, { labour: 'research' })
+  console.log(
+    'E04 • preview, cancel, market, levy, manual jobs and automatic resumption at',
+    p.viewportSize(),
+  )
+  if (p.viewportSize().width === 390) {
+    for (let n = 0; n < 3; n++) growing = await advance(growing)
+    assert.equal(growing.accounts.domestic, 0)
+    await btn('Town orders').click()
+    await btn('Pay households 2 coins').click()
+    await btn('0 coins').click()
+    await btn('Apply orders').click()
+    growing = await advance(growing, undefined, { levy: 0, relief: true })
+    growing = await advance(growing)
+    assert.equal(growing.reports.at(-1).jobs.merchants, 1)
+    assert.equal(growing.accounts.domestic, 2)
+    await btn('Verify replay').click()
+    await btn('Replay verified').waitFor()
+    await snapshot(growing)
+    console.log('E04 • offline recovery and replay after depleting domestic funds')
+  }
   await btn('New world').click()
   await btn('Start in Alder Vale').click()
   await btn('Found town').waitFor()

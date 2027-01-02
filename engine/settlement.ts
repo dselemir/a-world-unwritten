@@ -1,16 +1,27 @@
-import { production, rules, type Point, type Tile } from './terrain.ts'
+import {
+  economyTurn,
+  type Accounts,
+  type EconomicOrder,
+  type Economy,
+  type Levy,
+} from './economy.ts'
+import { rules, type Point, type Tile } from './terrain.ts'
 
 export type Reserve = 0 | 1
 export type Stores = { people: number; food: number; timber: number }
-export type Town = {
+export type Town = Economy & {
   housing: number
   reserve: Reserve
   fedTurns: number
   shortageTurns: number
   lastUnmet: number
 }
-export function newTown(): Town {
+export type TownOrder = EconomicOrder & { reserve?: Reserve }
+export function newTown(levy: Levy = rules.defaultLevy): Town {
   return {
+    labour: 'growth',
+    levy,
+    market: false,
     housing: rules.housing,
     reserve: rules.defaultReserve,
     fedTurns: 0,
@@ -22,9 +33,27 @@ export type Settlement = Point & { stores: Stores; town: Town }
 type Reason = 'shortage' | 'loss' | 'housing' | 'waiting' | 'food' | 'reserve' | 'growth'
 
 // Both planning and resolution use this transition. Only the opening workforce produces and eats.
-export function settlementTurn(tiles: Tile[], site: Settlement, turn: number, reserve: Reserve) {
+export function previewTown(
+  tiles: Tile[],
+  site: Settlement,
+  turn: number,
+  accounts: Accounts,
+  order: TownOrder,
+) {
+  return settlementTurn(tiles, site, turn, accounts, order).report
+}
+export function settlementTurn(
+  tiles: Tile[],
+  site: Settlement,
+  turn: number,
+  accounts: Accounts,
+  order: TownOrder,
+) {
   const { town, stores } = site
-  const { jobs, harvest, timber } = production(tiles, site, stores.people)
+  const reserve = order.reserve === undefined ? town.reserve : order.reserve
+  if (reserve !== 0 && reserve !== 1) throw Error('Choose a town reserve of zero or one turn.')
+  const economy = economyTurn(tiles, site, accounts, order)
+  const { jobs, harvest, timber, timberUsed } = economy
   const need = stores.people * rules.meal
   const meals = Math.min(need, stores.food + harvest)
   const unmet = need - meals
@@ -54,18 +83,25 @@ export function settlementTurn(tiles: Tile[], site: Settlement, turn: number, re
   const nextStores = {
     people: stores.people + change,
     food: afterMeals - growthCost,
-    timber: stores.timber + timber,
+    timber: stores.timber + timber - timberUsed,
   }
-  const nextTown: Town = { ...town, reserve, fedTurns, shortageTurns, lastUnmet: unmet }
+  const nextTown: Town = {
+    ...town,
+    labour: structuredClone(economy.labour),
+    levy: economy.levy,
+    market: town.market || !!order.buildMarket,
+    reserve,
+    fedTurns,
+    shortageTurns,
+    lastUnmet: unmet,
+  }
   const report = {
     kind: 'harvest' as const,
     turn,
-    jobs,
-    harvest,
+    ...economy,
     mealsNeeded: need,
     meals,
     unmet,
-    timber,
     study: jobs.researchers,
     practice: Number(harvest >= need),
     reserve,
