@@ -5,7 +5,7 @@ These are the project commitments. The numerical choices in [MECHANICS.md](MECHA
 ## Design commitments
 
 1. **Make progress visible.** Exploration reveals options, projects alter the world and discoveries unlock actions. Each system should have a consequence a player can recognise on the map or in a short report.
-2. **Automate recurring work.** Players choose priorities, commitments and exceptions. The engine assigns labour, supplies formations and fulfils permitted trades. If optimising deliveries every turn materially improves results, revisit the defaults.
+2. **Make routine work optional.** Players can set priorities, keep direct control and reclaim individual tasks. The engine follows standing orders for labour, supply and permitted trade. If optimising deliveries every turn materially improves results, revisit the defaults.
 3. **Preserve agency.** Good automation handles routine turns. Strategic decisions should matter when a route closes, an opportunity opens or a rival changes course. Give advance notice when the player could reasonably see a problem coming.
 4. **Make success contingent.** Geography and philosophy influence opportunities. Neither fixes destiny. Test several ways to prosper from the same start, including a compact nation with no conquests.
 5. **Use fair information.** Human and computer players face the same costs and uncertainty. Reveal what a nation knows, how recently it knew it and which conclusions are estimates.
@@ -18,7 +18,8 @@ These are the project commitments. The numerical choices in [MECHANICS.md](MECHA
 | Decision | Standing behaviour | Requires an explicit order |
 | --- | --- | --- |
 | Food | Retain the selected reserve before exporting | Reduce the reserve target or permit exports |
-| Labour | Reassign workers according to the selected priority | Change the priority |
+| Labour | Reassign workers by priority or keep the chosen manual counts | Change mode, priority or counts |
+| Domestic economy | Collect the chosen levy within available funds | Change the rate, construct a stall or pay households |
 | Research | Continue the chosen project, retain unspent insight | Select a new research goal |
 | Construction | Progress the queue when funded and supplied | Found a town, start or cancel a project |
 | Trade | Fulfil accepted terms up to available funds and stocks | Offer, accept or end an agreement |
@@ -26,6 +27,14 @@ These are the project commitments. The numerical choices in [MECHANICS.md](MECHA
 | Advisor | Explain and recommend | Appoint, replace, dismiss or adopt advice |
 
 Show immediate costs before commitment. A changed policy persists until replaced. An order that cannot start should explain the constraint. An interrupted project retains completed work. Players can end a turn without accepting advice.
+
+## Automation and exceptions
+
+Choose control separately by activity and, where appropriate, by town. Direct orders and administrative automation obey the same rules. A standing order has no personality or corruption risk. In advisory mode a proposal requires acceptance. A discretionary mandate, once introduced, allows an appointed character to choose within explicit limits. Their philosophy and integrity may affect those choices. Dismissal ends the mandate and preserves administrative orders.
+
+S1.2b supports manual and automatic labour, standing reserves and levy settings, and single-use payments and construction. Flag projected missed meals, unfilled jobs, idle workers and exhausted funds. Explain the consequences before commitment. End turn always advances just one turn.
+
+For later solo play, advancing through quiet turns must be opt-in. Stop before an unsafe forecast, unaffordable order or decision outside the mandate. On resolution stop at the next planning screen after new contact, a discovered threat, completed construction or another selected event. Show why play paused, allow cancellation and keep a replayable order log. Never reveal a hidden event through an interruption. Timed tests use a separate turn budget. Campaigns have no compulsory turn limit.
 
 ## Test for adding a mechanic
 

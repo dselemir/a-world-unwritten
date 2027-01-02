@@ -15,12 +15,14 @@ import { forecast, routes, siteReason, survey, type Memory, type Route } from '.
 import {
   newTown,
   settlementTurn,
+  type TownOrder,
   type Town,
   type Harvest,
   type Stores,
   type Reserve,
 } from './settlement.ts'
-export { rules, type Tile, type Reserve }
+import type { Accounts, Levy } from './economy.ts'
+export { rules, type Tile, type Reserve, type TownOrder }
 export type Actor = 'home' | 'rival'
 export type Outlook = 'commercial' | 'scholarly' | 'agricultural' | 'engineering'
 const actors = ['home', 'rival'] as const
@@ -34,7 +36,7 @@ type Site = {
 export type Plan = { actor: Actor; turn: number } & (
   | { action: 'move'; x: number; y: number }
   | { action: 'found'; name: string }
-  | { action: 'hold'; reserve?: Reserve }
+  | ({ action: 'hold' } & TownOrder)
 )
 type Report =
   | { turn: number; kind: 'travel'; route: Route; ration: number; blocked: boolean }
@@ -57,9 +59,10 @@ export type World = {
   tiles: Tile[]
   home: Site
   rival: Site
-  accounts: { treasury: number; domestic: number }
+  accounts: Accounts
+  rivalAccounts: Accounts
   research: { cultivation: number; exchange: number }
-  policy: { focus: 'growth'; goal: 'cultivation'; levy: 0 }
+  policy: { goal: 'cultivation'; initialLevy: Levy }
   reports: Report[]
 }
 export function opening(): World {
@@ -114,12 +117,13 @@ function initialise(
       home: survey(blank, field.tiles, home, rival, 1),
       rival: survey(blank, field.tiles, rival, home, 1),
     },
-    accounts: { treasury: 12, domestic: 12 },
+    accounts: { treasury: rules.openingCoins, domestic: rules.openingCoins },
+    rivalAccounts: { treasury: rules.openingCoins, domestic: rules.openingCoins },
     research: {
       cultivation: Number(outlooks[0] === 'agricultural'),
       exchange: Number(outlooks[0] === 'commercial'),
     },
-    policy: { focus: 'growth', goal: 'cultivation', levy: 0 },
+    policy: { goal: 'cultivation', initialLevy: generated ? rules.defaultLevy : 0 },
     reports: [],
   }
 }
@@ -167,8 +171,8 @@ export function observe(w: World) {
     forecasts:
       home.kind === 'town'
         ? {
-            0: settlementTurn(memory.tiles, home, turn, 0).report,
-            1: settlementTurn(memory.tiles, home, turn, 1).report,
+            0: settlementTurn(memory.tiles, home, turn, w.accounts, { reserve: 0 }).report,
+            1: settlementTurn(memory.tiles, home, turn, w.accounts, { reserve: 1 }).report,
           }
         : null,
     ...memory,
@@ -205,11 +209,12 @@ function validate(w: World, plans: readonly Plan[]) {
     const a = plan.actor,
       site = w[a]
     if (
-      'reserve' in plan &&
-      plan.reserve !== undefined &&
-      (plan.action !== 'hold' || site.kind !== 'town' || (plan.reserve !== 0 && plan.reserve !== 1))
+      (plan.action !== 'hold' || site.kind !== 'town') &&
+      ['reserve', 'levy', 'labour', 'buildMarket', 'relief'].some(
+        (k) => Object.hasOwn(plan, k) && Reflect.get(plan, k) !== undefined,
+      )
     )
-      throw Error('Choose a town reserve of zero or one turn.')
+      throw Error('Only a settled town can change standing orders.')
     if (plan.action === 'hold') continue
     if (site.kind === 'town') throw Error('Town already founded.')
     const m = knowledge(w, a)
@@ -260,11 +265,15 @@ export function resolve(world: World, plans: readonly Plan[]): World {
           w.tiles,
           site,
           turn,
-          plan.reserve ?? site.town.reserve,
+          actor === 'home' ? w.accounts : w.rivalAccounts,
+          plan,
         )
         site.stores = stores
         site.town = town
+        if (actor === 'rival') w.rivalAccounts = { ...report.closing }
         if (actor === 'home') {
+          w.accounts = { ...report.closing }
+          w.research.exchange += report.exchange
           w.research[w.policy.goal] += report.study + report.practice
           w.reports.push(report)
         }
@@ -279,7 +288,7 @@ export function resolve(world: World, plans: readonly Plan[]): World {
         continue
       }
       const name = plan.name.trim()
-      w[actor] = { ...site, kind: 'town', town: newTown(), name }
+      w[actor] = { ...site, kind: 'town', town: newTown(w.policy.initialLevy), name }
       if (actor === 'home') w.reports.push({ turn, kind: 'founded', name, ration })
     } else {
       const route = moves[actor]!

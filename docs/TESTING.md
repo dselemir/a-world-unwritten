@@ -1,6 +1,6 @@
 # Acceptance and playtesting
 
-F01–F03, W01–W03 and E01 passed in Node and Chromium. See [milestone evidence](PLAN.md). The other cases remain planned against the [candidate rules](MECHANICS.md). An automated fixture has a reproducible expected outcome. A playtest records evidence and uncertainty. Neither substitutes for the other.
+F01–F03, W01–W03, E01 and E04 have automated fixtures in Node and Chromium. See [milestone evidence](PLAN.md). The other cases remain planned against the [candidate rules](MECHANICS.md). An automated fixture has a reproducible expected outcome. A playtest records evidence and uncertainty. Neither substitutes for the other.
 
 ## First fixture
 
@@ -22,7 +22,7 @@ Use a fixed 5 × 5 land grid with coordinates 0 through 4. Place the human at (1
 | E01 | Give a town ample food but no housing, then test two successive shortages | Housing stops growth. Unmet meals logged. At most one resident lost after the two shortages |
 | E02 | Give a workshop one smith, no opening ore and two ore produced this turn | No tools this turn. Next turn a smith can consume one of those ore for one tool |
 | E03 | With 3 coins, attempt to reserve two 2-coin projects across towns | Conflict flagged before commit. No overdraft. Cancelling a valid reservation restores its spendable materials once |
-| E04 | Move a two-coin levy into a treasury from a domestic balance of one. Then pay for construction | Only one coin collected. Spending debits treasury and credits domestic balance exactly once. Combined funds reconcile |
+| E04 | Move a two-coin levy into a treasury from a domestic balance of one. Then settle a funded market stall | Only one coin collected. Spending debits treasury and credits domestic balance exactly once. Combined funds reconcile |
 | E05 | Complete an expedition, found another town and later recruit a formation | People and packed food transfer exactly once. Personnel never work twice. Reconcile residents, travellers, formations and documented changes |
 | K01 | Complete a discovery with no deployment resources. Supply the inputs later | Knowledge persists, benefit starts only after installation. Repeating a survey does not produce unbounded practical learning |
 | T01 | Use the worked trade example in the mechanics document | Two food shipped for four coins. Five food left with seller and three coins with buyer. Imports unavailable for current meals |
@@ -35,7 +35,7 @@ Use a fixed 5 × 5 land grid with coordinates 0 through 4. Place the human at (1
 | A01 | Give the four advisor profiles identical observations during an import crisis | At least two defensible proposals across profiles. All costs and facts derive from the view. No action taken without consent |
 | A02 | Dismiss, replace and then play without advice | Standing policies survive, the transition is previewed, factual warnings continue and no orders are forced |
 | A03 | Vary publicly known success while leaving concealed facts unchanged | Public standing reflects attributed events. Unobserved conduct alone does not leak into public scores |
-| G01 | Run to the cap, including a score tie and an early elimination case | Only the last eight turns count at the cap. Correct shared result, survival and early ending. Report reconstructs the result |
+| G01 | Score a benchmark on turn 40, including a tie and an early elimination case. Continue a live campaign to turn 41 | Only the last eight benchmark turns count. The score does not force a live campaign to end. Check shared results and elimination |
 | G02 | Compare a compact trader and an expanding rival. Try one-unit reciprocal shipments and passive play | Record whether scoring is trivial to manipulate. If it is, revise the experimental objective before approving it |
 | G03 | Replay 100 small varied-seed campaigns locally and in the browser | Exact canonical outcomes for matching inputs. Any divergence or ledger failure blocks this gate and gets a saved regression case |
 | O01 | Cache once, close, restart offline and continue play | No login or network required. Browser remains responsive. Bots can complete a match |
@@ -45,6 +45,13 @@ Use a fixed 5 × 5 land grid with coordinates 0 through 4. Place the human at (1
 ### E01 reproduction
 
 Found at B2 and advance to turn 7. Confirm six residents, six food and full housing after turn 6. Repeat with abundant food to check that the housing limit holds. For a shortage, travel B2 → B4 → D4 and found on turn 3. Switch the reserve off before ending turn 5. Check the fifth resident begins eating on turn 6, two missed meals cost one resident in total and turn 9 reports recovery. Reverse the plans on replay. An unseen rival’s reserve policy must leave the domestic forecast unchanged.
+
+### E04 reproduction
+
+- With 23 treasury coins, one domestic coin, four workers and four timber at B2, order the stall and a levy of two. Expect one coin collected and two paid, closing at 22 and two. Confirm no merchant works until next turn. Refuse funding from predicted output. Refuse duplicate building and duplicate worker assignments.
+- Switch between automatic and manual. Compare preview and committed accounts with the same observed input. Cancel an edit, inspect other tiles, apply another edit, replay after a loss and after market closure. The next idle resident must wait under manual control. A rival market cannot change visible balances.
+- In Alder Vale fund a stall on turn 2 and levy two. End turn 8 with zero domestic funds. Lowering the levy alone leaves the stall closed. Pay two from the treasury. A merchant can return next turn. Verify the payment never repeats without another order.
+- Run `node scripts/economy-trials.mjs`. Use 200 matched worlds, eight policies and 40 harvests per policy. Check all labour assignments, stocks, nonnegative cash, levy and settlement costs against forecasts. Compare automatic allocation with a scripted manual allocation. These are sensitivity checks. P01 still requires human play.
 
 ### Invariants after every turn
 

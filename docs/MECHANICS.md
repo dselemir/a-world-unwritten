@@ -53,7 +53,7 @@ Resolve competing claims as a batch. Use a stable, seeded lottery for indivisibl
 
 Use whole people, goods, labour assignments, coins and research points. Town inventories hold food, timber, ore and tools. Completed buildings and standing equipment are assets. Track them separately from usable stock.
 
-One resident supplies one job and requires one food per turn. Each idle job is explicit. New residents work next turn. A town can employ up to two farmers, one woodcutter and one researcher initially, plus one builder on a project and one trader on an active route. Assign available farmers to meet projected town meals, then fill jobs in order using the selected preset. Ties use plot yield then tile ID. Recalculate when circumstances change. Skip unavailable jobs, retain unused residents as idle and never allocate a person twice.
+One resident supplies one job and requires one food per turn. Each idle job is explicit. New residents work next turn. A town can employ up to two farmers, one woodcutter and one researcher initially, plus one builder on a project and one trader on an active route. Under automatic control, assign available farmers to meet projected town meals, then fill jobs in order using the selected preset. The table describes the intended priorities once trade and multi-turn projects exist. Ties use plot yield then tile ID. Recalculate when circumstances change. Skip unavailable jobs, retain unused residents as idle and never allocate a person twice.
 
 | Focus | Remaining job priority |
 | --- | --- |
@@ -71,6 +71,23 @@ One resident supplies one job and requires one food per turn. Each idle job is e
 | Researcher | 1 insight in the selected field | A town |
 | Builder | 1 work towards the active project | Required materials and funds reserved |
 | Trader | 1 additional unit of outbound carrying capacity | Active route |
+
+### Town orders in S1.2b
+
+The worker pool is the opening population. Explicit market construction takes one builder for that turn. Automatic allocation then covers meals as far as possible and fills the following roles in order. Each role has the same capacity for manual assignments.
+
+| Priority | Remaining work in this build |
+| --- | --- |
+| Growth | Extra farmer, woodcutter, researcher, merchant |
+| Construction | Woodcutter, extra farmer, researcher, merchant |
+| Commerce | Merchant, extra farmer, woodcutter, researcher |
+| Research | Researcher, extra farmer, woodcutter, merchant |
+
+Manual orders set exact job counts. Unassigned residents still eat. New assignments must be feasible. After a loss, retain the requested counts but fill farmers, woodcutters, researchers and merchants in that order up to current capacity. Pause unavailable jobs and report gaps. A manual player must release a worker to build if none is idle. An automatic player can switch to manual using the forecast counts.
+
+The **market stall** is a one-turn construction experiment. Each town may build one using two timber and two treasury coins held at the start. The levy cannot finance construction in the same turn. Pay households after collecting the levy. The stall opens next turn. One merchant generates one exchange insight per worked turn while opening domestic funds are positive. This is local study, separate from later international trade and its practical experience. No coins are created.
+
+When a stall has no domestic funds, the player can pay two treasury coins to households once per explicit order. The next turn can staff the stall again. A payment never changes the standing levy. The preview and chronicle show the actual cash movements. The current funding rule is a temporary test of liquidity until public projects and trade exist.
 
 **Implemented in S1.2a** — The reserve defaults to one turn of meals for the population after growth. For example, four residents need nine food after eating to grow safely. Four go towards growth and five remain. A player can permit growth without retaining a reserve. The choice persists until changed and applies when ending the turn. Previewing a policy does not commit it. The reserve never prevents people eating. Housing starts at six.
 
@@ -130,8 +147,8 @@ Compare supplied strength 3 or unsupplied strength 1, plus 1 for a defender in r
 
 ## Ending the match
 
-Provisional limit of 40 turns. A nation is eliminated when it has neither towns nor expeditions. Remove remaining formations as recorded losses. End early if only one survives or the human concedes. With no survivors record a draw.
+Campaigns have no mandatory turn cap. Offer optional victory objectives and allow play after a scored result where a player survives. A nation is eliminated when it has neither towns nor expeditions. Remove remaining formations as recorded losses. End early if only one survives or the human concedes. With no survivors record a draw.
 
-At the cap compare the last eight turns for surviving nations. Each turn awards one point for owning at least one town and meeting all household food needs across the nation, one for a completed international delivery as buyer or seller, and one for operating at least one deployed technology. Award each category at most once per nation per turn. Ties share the result. Show the running breakdown and the final history.
+In automated benchmarks only, score the last eight turns at turn 40 for surviving nations. This checkpoint neither terminates normal play nor changes the next turn. Each turn awards one point for owning at least one town and meeting all household food needs across the nation, one for a completed international delivery as buyer or seller, and one for operating at least one deployed technology. Award each category at most once per nation per turn. Ties share the result. Show the running breakdown and the final history.
 
-This temporary score tests prosperity, exchange and adoption. Audit token shipments, early score saturation, forced trade, passive play and deliberate elimination of trading partners. Compare an alternative with separate sustained prosperity and adoption objectives before treating the score as a final victory rule.
+This proposed benchmark score tests prosperity, exchange and adoption. Audit token shipments, early score saturation, forced trade, passive play and deliberate elimination of trading partners. Compare an alternative with separate sustained prosperity and adoption objectives before treating the score as a final victory rule.

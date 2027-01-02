@@ -122,3 +122,4 @@ for (let i = 0; i < 200; i++) {
   }
 }
 console.log({ eastwardContacts: hits })
+await import('./economy-trials.mjs')

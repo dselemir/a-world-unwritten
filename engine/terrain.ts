@@ -1,6 +1,11 @@
 export const rules = {
-  id: 'settlement.1',
-  schema: 3,
+  id: 'economy.1',
+  schema: 4,
+  openingCoins: 12,
+  levies: [0, 1, 2],
+  defaultLevy: 1,
+  reliefCoins: 2,
+  market: { coins: 2, timber: 2, workers: 1, insight: 1 },
   housing: 6,
   minResidents: 1,
   defaultReserve: 1,
@@ -34,20 +39,22 @@ export const key = (p: Point) => p.y * rules.width + p.x
 export const clear = (t: Tile) => t.land === 'plain' || t.land === 'fertile'
 export const point = ({ x, y }: Point) => ({ x, y })
 
-export function production(tiles: Tile[], at: Point, people: number) {
+export function resources(tiles: Tile[], at: Point) {
   const plots = tiles.filter((t) => distance(t, at) <= 1)
   const fields = plots
     .filter(clear)
     .sort((a, b) => rules.yield[b.land] - rules.yield[a.land] || key(a) - key(b))
-    .slice(0, Math.min(rules.maxFarmers, people))
-  const farmers = fields.length
-  const woodcutters = Number(people > farmers && plots.some((t) => t.land === 'woods'))
-  const researchers = Number(people > farmers + woodcutters)
-  const harvest = fields.reduce((n, t) => n + rules.yield[t.land], 0)
+    .slice(0, rules.maxFarmers)
+    .map((t) => rules.yield[t.land])
+  return { fields, woods: plots.some((t) => t.land === 'woods') }
+}
+
+// The founding preview always uses the initial growth policy.
+export function production(tiles: Tile[], at: Point, people: number) {
+  const { fields, woods } = resources(tiles, at)
   return {
-    jobs: { farmers, woodcutters, researchers },
-    harvest,
-    timber: woodcutters * rules.yield.woods,
+    harvest: fields.slice(0, people).reduce<number>((sum, n) => sum + n, 0),
+    timber: people > fields.length && woods ? rules.yield.woods : 0,
   }
 }
 

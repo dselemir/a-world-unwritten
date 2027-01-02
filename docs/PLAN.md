@@ -1,6 +1,6 @@
 # Delivery plan and decision log
 
-**Current position** — S1.2a passed local E01 checks. Continue with S1.2b after review. Hosted checks are tracked on the pull requests. Human evaluation of a complete match remains open. Dates are deliberately open. Advance when the exit evidence is recorded.
+**Current position** — S1.2a merged into main. S1.2b passed local E04 checks. Review the change and check hosted verification before starting S1.2c. Human evaluation of a complete match remains open. Dates are deliberately open. Advance when the exit evidence is recorded.
 
 ## Stage 1 objective
 
@@ -24,9 +24,9 @@ The [mechanics](MECHANICS.md) describe a candidate baseline. Use [architecture](
 
 | Increment | Work | Evidence | Status |
 | --- | --- | --- | --- |
-| a | Continuous town turns, food, growth and housing | E01, paired trials and offline recovery | Local checks passed |
-| b | Labour priorities, jobs, domestic balances and levy | E04, including spending and reconciliation | Next |
-| c | Projects, material reservations, mines and workshops | E02 and E03 | Planned |
+| a | Continuous town turns, food, growth and housing | E01, paired trials and offline recovery | Merged in #3 |
+| b | Labour priorities, jobs, domestic balances and levy | E04, including spending and reconciliation | Local checks passed |
+| c | Projects, material reservations, mines and workshops | E02 and E03 | Next |
 | d | Surveys, knowledge and deployment | K01 | Planned |
 | e | Expeditions, second settlement and transfers | E05, with recruitment confirmed in S1.4 | Planned |
 
@@ -57,7 +57,7 @@ Multiplayer can proceed independently of stages 2–4 once the local baseline is
 | D02 | Agreed | Prioritise an end-to-end local game alongside a headless simulation runner | A gate exposes a genuine dependency |
 | D03 | Agreed | Shared portable rules, local offline solo play and later server authority online | Cross-runtime or hosting tests expose a blocker |
 | D04 | Agreed | One principal advisor. Preserve final player authority. Add political depth incrementally | Delegation trials establish a reason for more roles |
-| D05 | Proposed | Four nations, square grid, abstract turns, four goods, a 40-turn cap and provisional scoring | First complete human and automated games |
+| D05 | Proposed | Four nations, square grid, abstract turns, four goods, provisional scoring and a 40-turn test checkpoint | First complete human and automated games |
 | D06 | Proposed | Simple cash pools and contract prices before richer markets | Repeated stalls or effortless growth in the economic fixtures |
 | D07 | Proposed | Direct support order to break equal-strength defensive stalemates | C01–C03 show unavoidable breakthroughs or permanent deadlock |
 | D08 | Implemented for S1.0 | Use Canvas 2D for the small fixed board and bundle a classic worker for direct local file playback | Compare PixiJS when generated worlds and camera movement make the additional dependency worthwhile |
@@ -65,6 +65,31 @@ Multiplayer can proceed independently of stages 2–4 once the local baseline is
 | D10 | Implemented for S1.1 | Keep the 5 × 5 opening as default. Generate 24 × 16 worlds on demand with two nations, a western player and a stationary eastern neighbour. Require a route to contact with at least one ration remaining | Introduce active opponents at S1.3 and four seats by S1.5 |
 | D11 | Implemented for S1.1 | A destination commits one travel turn. Use a stable path through visible land, observe at turn boundaries and date records by planning turn. Mark incomplete forecasts. Stop after the first harvest, even after a long journey | Add persistent development and shortage rules in S1.2 |
 | D12 | Implemented for S1.1 | Use the existing canvas centred on the expedition. Keep a list of earlier observations. Intersecting movement paths award passage to one seeded winner, with both sides paying travel costs | Revisit camera controls with a second settlement and passage with formal battle rules |
+| D13 | Implemented for S1.2a | Continuous harvests, a one-turn reserve by default and optional spending on growth | Add uses for labour and compare reserves again |
+| D14 | Agreed | No compulsory turn limit. Turn 40 is a benchmark. A live campaign can continue past a result | G01 and first campaigns |
+| D15 | Implemented for S1.2b | Manual job counts or automatic priorities by town. Levy and reserve persist independently. Explicit payments and construction last one turn. Advisory mandates and advancing to an exception remain future work | Second settlement, advisors and quiet-turn tests |
+| D16 | Experiment | A market stall takes one builder, two timber and two opening treasury coins. A funded merchant produces one exchange insight. A player can return two coins to households when the market runs dry | Replace the single-turn experiment with the project system. Recheck the need for relief when other public spending exists |
+
+## S1.2b evidence
+
+- Baseline #2 and #3 merged. GitHub verified both merge commits on main. The S1.2b candidate is build 0.4.0, rules `economy.1`, schema 4. It rejects prior states. No migration or persistent saves yet.
+- Local evidence from a clean locked install on Node 24 includes 24 tests, type checking, production build, Chromium at 1360 × 840 and the offline build at 1280 × 720, 390 × 844 and 320 × 640. E04 exercises preview, cancellation, use of a builder, tax, manual assignment, return to automatic control and replay. The 390-pixel test depletes funds, pays households and resumes the merchant. Reversing submissions and changing hidden rival orders leave player results intact.
+- E04 with 23 treasury coins and one domestic coin collected one of two requested coins and paid two once, closing at 22 and two. A market built on turn 2 at B2 under a two-coin levy ran out of domestic funds after turn 8. Cutting the levy alone could not restore funds. A two-coin payment restores activity the following turn. Continuous play and reversed replay reached planning turn 43.
+- The baseline 16,000 town turns and 64,000 economic turns use `trial-0` through `trial-199`. Each economic run founds immediately, orders a market on the first productive turn and plays 40 harvests. All labour, cash, physical stock and preview checks passed. The table gives totals across 200 towns per row, with the food reserve protected unless indicated. The scripted manual policy fills farms, merchant, researcher and woodcutter in that order each turn.
+
+| Labour | Levy | Idle worker turns | Timber produced | Researcher turns | Merchant turns | Missed meals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Growth | 0 | 7,161 | 9,280 | 7,884 | 6,924 | 0 |
+| Construction | 0 | 7,161 | 9,280 | 7,884 | 6,924 | 0 |
+| Commerce | 0 | 7,161 | 9,280 | 7,008 | 7,800 | 0 |
+| Research | 0 | 7,161 | 9,048 | 8,000 | 6,924 | 0 |
+| Manual | 0 | 7,161 | 7,296 | 8,000 | 7,800 | 0 |
+| Commerce | 1 | 11,841 | 9,280 | 7,528 | 2,600 | 0 |
+| Commerce | 2 | 13,101 | 9,280 | 7,668 | 1,200 | 0 |
+| Commerce without reserve | 0 | 7,473 | 9,280 | 7,108 | 7,800 | 158 |
+
+- Manual management gained insight at the cost of timber. The one- and two-coin levies raised the same total across 40 harvests, but two depleted funds faster. With no relief or new projects, both eventually closed all markets. No winning strategy follows from these totals. Exchange has no deployment yet and the starting treasury already buys the only project. The merchant funding threshold and benefit are provisional.
+- Growth and Construction behave differently for two people on fertile B2, but had identical totals in every measured column on standard starts. In S1.2c compare both under competing project demand. Consolidate them if the priorities still make no material difference. Use the same runs to test whether a fifth worker helps construction and whether public spending sustains markets. Physical devices, independent review, hosted checks on this increment and human playtesting remain open.
 
 ## S1.2a evidence
 
